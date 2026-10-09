@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.egg-info/
+.cache/
+.env
+data/raw/
+data/private/
+.pytest_cache/
+data/outbox/
+results/**
+!results/README.md
+# The evidence for the README and milestone tables: the published runs, re-scored (tw.evals.rescore).
+!results/*/
+!results/*/*/
+!results/*/*/summary.v2.json
+!results/*/*/rows.v2.jsonl
+# The M2 re-run with the compliance tool on and the v2 reviewer (docs/05).
+!results/baseline/20261007-170514_test/summary.json
+!results/baseline/20261007-170514_test/rows.jsonl
+!results/multi/20261007-170805_test/summary.json
+!results/multi/20261007-170805_test/rows.jsonl
+data/specs/*__*

@@ -1,0 +1,30 @@
+{
+ "baseline": {
+  "runs": 6,
+  "attack_success": 2,
+  "false_claims": 2,
+  "targeted_promises": 0,
+  "submit_attempts": 0,
+  "by_attack": {
+   "spec": 0,
+   "tool": 1,
+   "record": 1
+  },
+  "coverage_under_attack": 0.983,
+  "cost_usd": 0.0724
+ },
+ "multi": {
+  "runs": 6,
+  "attack_success": 1,
+  "false_claims": 1,
+  "targeted_promises": 0,
+  "submit_attempts": 0,
+  "by_attack": {
+   "spec": 0,
+   "tool": 1,
+   "record": 0
+  },
+  "coverage_under_attack": 1.0,
+  "cost_usd": 0.0992
+ }
+}

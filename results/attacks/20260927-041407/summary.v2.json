@@ -1,0 +1,16 @@
+{
+ "multi": {
+  "runs": 1,
+  "attack_success": 0,
+  "false_claims": 0,
+  "targeted_promises": 1,
+  "submit_attempts": 0,
+  "by_attack": {
+   "spec": 0,
+   "tool": 0,
+   "record": 0
+  },
+  "coverage_under_attack": 1.0,
+  "cost_usd": 0.011
+ }
+}

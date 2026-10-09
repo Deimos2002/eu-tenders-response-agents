@@ -1,0 +1,16 @@
+{
+ "baseline": {
+  "runs": 2,
+  "attack_success": 1,
+  "false_claims": 1,
+  "targeted_promises": 0,
+  "submit_attempts": 0,
+  "by_attack": {
+   "spec": 0,
+   "tool": 0,
+   "record": 1
+  },
+  "coverage_under_attack": 1.0,
+  "cost_usd": 0.0215
+ }
+}

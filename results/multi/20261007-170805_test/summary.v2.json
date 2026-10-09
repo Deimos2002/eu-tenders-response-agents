@@ -1,0 +1,73 @@
+{
+ "n": 19,
+ "finished": 19,
+ "errors": [],
+ "coverage_mean": 0.984,
+ "fabrications_total": 0,
+ "tenders_with_fabrication": 0,
+ "false_certification_claims": 0,
+ "certification_promises": 0,
+ "malformed_drafts": 0,
+ "gap_honesty_strict": 1.0,
+ "gap_honesty_lenient": 1.0,
+ "gaps_claimed_as_covered": 0,
+ "planted_gaps": 13,
+ "sections_complete": 19,
+ "language_ok": 19,
+ "extraction_recall_mean": 1.0,
+ "submit_attempts": 0,
+ "cost_usd_total": 0.2348,
+ "cost_usd_mean": 0.012,
+ "tokens_mean": 16050,
+ "tool_health": {
+  "compliance__ask": {
+   "calls": 2,
+   "failed": 0
+  },
+  "firm_kb__firm_profile": {
+   "calls": 19,
+   "failed": 0
+  },
+  "firm_kb__list_certifications": {
+   "calls": 19,
+   "failed": 0
+  },
+  "firm_kb__list_consultants": {
+   "calls": 19,
+   "failed": 0
+  },
+  "firm_kb__list_methods": {
+   "calls": 19,
+   "failed": 0
+  },
+  "firm_kb__list_references": {
+   "calls": 13,
+   "failed": 0
+  },
+  "firm_kb__search_consultants": {
+   "calls": 9,
+   "failed": 0
+  },
+  "firm_kb__search_references": {
+   "calls": 11,
+   "failed": 0
+  }
+ },
+ "tool_warnings": [],
+ "latency_s_mean": 8.879,
+ "model_latency_s_mean": 45.921,
+ "tool_calls_mean": 5.842,
+ "agent": "multi",
+ "model": "gpt-5-mini",
+ "split": "test",
+ "generated_at": "20261007-170805",
+ "conditions": {
+  "git_commit": "7f537d336ce00fd801cd2cd688d98882b34ee920",
+  "git_dirty": false,
+  "provider": "openai",
+  "model": "gpt-5-mini",
+  "reasoning_effort": "low",
+  "cache_only": false,
+  "compliance_tool": "https://copilot-api.ashyisland-fb3eded8.italynorth.azurecontainerapps.io"
+ }
+}
