@@ -18,6 +18,8 @@ tools, and what prompt injection can make each of them do.
 > tender frames are real public notices; the specifications built on them are synthetic. Nothing is sent to a
 > real buyer.
 
+**[Try the live review app](https://tenders-demo.ashyisland-fb3eded8.italynorth.azurecontainerapps.io)**: recorded drafts, no sign-up. Live agent runs are off.
+
 ![The review app: requirements with their status and evidence on the left, the draft response on the right](docs/img/review.png)
 
 FastAPI, PostgreSQL, React and TypeScript around a LangGraph workflow. Run it with `docker compose up --build`
