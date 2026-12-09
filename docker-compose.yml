@@ -1,0 +1,22 @@
+# Local only: the password is public.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: dev
+    healthcheck:
+      test: pg_isready -U postgres -h 127.0.0.1
+      interval: 2s
+      retries: 15
+    volumes: [db:/var/lib/postgresql/data]
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://postgres:dev@db:5432/postgres
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      TW_DAILY_LIVE_RUNS: ${TW_DAILY_LIVE_RUNS:-0}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+volumes:
+  db:

@@ -41,7 +41,7 @@ jobs:
           tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}/gitleaks-bin" gitleaks
 
       - name: Scan all fetched Git history
-        run: '"${RUNNER_TEMP}/gitleaks-bin/gitleaks" git --config .gitleaks.toml --redact=100 --no-banner --log-opts="--all" .'
+        run: '"${RUNNER_TEMP}/gitleaks-bin/gitleaks" git --redact=100 --no-banner --log-opts="--all" .'
 
   checks:
     name: Checks (${{ matrix.os }}, Python ${{ matrix.python-version }})
@@ -84,3 +84,48 @@ jobs:
 
       - name: Test offline
         run: python -m pytest
+
+  review-app:
+    name: Review app (Postgres, image, browser test)
+    runs-on: ubuntu-latest
+    needs: secret-scan
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: dev
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres -h 127.0.0.1" --health-interval 2s --health-retries 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: API tests on Postgres
+        run: |
+          python -m pip install -e ".[dev]"
+          python -m pytest tests/test_web.py
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:dev@localhost:5432/postgres
+      - name: Build and start the app
+        run: docker compose up -d --build --wait
+      - name: Browser test
+        working-directory: web
+        run: |
+          curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:8000/api/health
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - name: Publish the tested image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}"
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag "$(docker compose images -q app)" "$image"
+          docker push "$image"
