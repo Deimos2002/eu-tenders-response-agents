@@ -1,5 +1,6 @@
 """Review app against a real Postgres. Set TEST_DATABASE_URL to a disposable database; CI does."""
 import os
+from collections import Counter
 from uuid import uuid4
 
 import psycopg
@@ -38,11 +39,12 @@ def open_review(client):
 
 
 def test_every_recorded_run_opens_without_issues(client):
-    listed = [t["id"] for t in client.get("/api/tenders").json()["tenders"] if t["recorded"]]
+    listed = {t["id"]: t["coverage"] for t in client.get("/api/tenders").json()["tenders"] if t["recorded"]}
     assert len(listed) == 23
-    for tender_id in listed:
+    for tender_id, coverage in listed.items():
         bid = client.post("/api/bids", json={"tender_id": tender_id}).json()
         assert bid["status"] == "review" and bid["requirements"] and bid["issues"] == []
+        assert coverage == Counter(r["status"] for r in bid["requirements"])
 
 
 def test_edit_is_rechecked_and_private_to_its_review(client):

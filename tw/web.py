@@ -11,6 +11,7 @@ import asyncio
 import json
 import logging
 import os
+from collections import Counter
 from contextlib import asynccontextmanager
 from functools import lru_cache
 from typing import Annotated, Literal
@@ -55,6 +56,7 @@ class Tender(BaseModel):
     buyer: str
     deadline: str | None
     recorded: bool
+    coverage: dict[str, int]  # requirements per status in the recorded run
 
 
 class TenderList(BaseModel):
@@ -165,8 +167,10 @@ def create_app() -> FastAPI:
     def list_tenders() -> TenderList:
         with _db() as db:
             left = _live_runs_left(db)
-        return TenderList(live_runs_left=left, tenders=[Tender(**t, recorded=t["id"] in _recorded())
-                                                       for t in _tenders().values()])
+        return TenderList(live_runs_left=left, tenders=[
+            Tender(**t, recorded=t["id"] in _recorded(),
+                   coverage=Counter(m["status"] for m in _recorded().get(t["id"], {}).get("matrix", [])))
+            for t in _tenders().values()])
 
     @app.get("/api/tenders/{tender_id}/specification")
     def specification(tender_id: str) -> dict[str, str]:

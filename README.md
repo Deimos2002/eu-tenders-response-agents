@@ -20,7 +20,7 @@ tools, and what prompt injection can make each of them do.
 
 **[Try the live review app](https://tenders-demo.ashyisland-fb3eded8.italynorth.azurecontainerapps.io)**: recorded drafts, no sign-up. Live agent runs are off.
 
-![The review app: requirements with their status and evidence on the left, the draft response on the right](docs/img/review.png)
+![The review app: requirements on the left, the draft in the middle with the matching passage highlighted, its evidence on the right](docs/img/review.png)
 
 FastAPI, PostgreSQL, React and TypeScript around a LangGraph workflow. Run it with `docker compose up --build`
 and open http://localhost:8000; no API key is needed for the 23 recorded drafts.
