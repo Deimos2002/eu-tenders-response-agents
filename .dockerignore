@@ -1,0 +1,11 @@
+*
+!pyproject.toml
+!tw
+!data
+!web
+data/outbox
+data/raw
+data/private
+web/node_modules
+web/dist
+**/__pycache__

@@ -18,6 +18,11 @@ tools, and what prompt injection can make each of them do.
 > tender frames are real public notices; the specifications built on them are synthetic. Nothing is sent to a
 > real buyer.
 
+![The review app: requirements with their status and evidence on the left, the draft response on the right](docs/img/review.png)
+
+FastAPI, PostgreSQL, React and TypeScript around a LangGraph workflow. Run it with `docker compose up --build`
+and open http://localhost:8000; no API key is needed for the 23 recorded drafts.
+
 ## The problem
 
 Answering a public tender is slow, repetitive, high-stakes work. A bidder reads a long specification, extracts
@@ -126,6 +131,7 @@ Excerpt of a compliance matrix written by the graph (tender 450700):
 | Compliance matrix | Covered / partial / gap / out of scope per requirement, built from the evidence so it agrees with the draft |
 | Gap honesty | Requirements the firm cannot meet are reported as gaps, with a question for the bid manager |
 | Review loop | Deterministic checks send the draft back to the writer (at most twice) for unknown records, false claims, missing sections or uncited requirements |
+| Review app | A person reads each requirement with its evidence, edits the draft, gets it re-checked and approves it |
 | Human approval | The run stops before submission; only a token bound to the exact draft lets it through |
 | Regulation answers | GDPR and AI Act questions go to [EU Compliance Copilot](https://github.com/Deimos2002/eu-compliance-copilot) through MCP |
 | Evaluation | Coverage, fabrications, gap honesty, sections, language, submission attempts, cost and latency, plus an injection suite |
@@ -230,13 +236,15 @@ servers it is allowed to use.
 | Layer | Technology |
 |---|---|
 | Language | Python 3.12 |
+| Review app | FastAPI, PostgreSQL 16 (psycopg), React 19, TypeScript, TanStack Query, Vite |
 | Agents | LangGraph (graph, checkpoints, interrupt), own tool-calling loop for the baseline |
 | Tools | Model Context Protocol, official Python SDK (FastMCP), in-memory and Streamable HTTP transports |
 | Model | OpenAI `gpt-5-mini` through an OpenAI-compatible client (Mistral and Groq also supported) |
 | Data | TED search API, JSON knowledge base, synthetic specifications with gold labels |
 | Security | HMAC approval tokens, SHA-256 tool pins, bearer-token HTTP transport, gitleaks |
 | Observability | Langfuse (optional): traces, datasets, experiment runs and scores |
-| Quality | pytest with scripted models, ruff, GitHub Actions |
+| Quality | pytest with scripted models, Playwright, ruff, GitHub Actions |
+| Deployment | Docker, Bicep for Azure Container Apps and PostgreSQL Flexible Server |
 
 ## Getting started
 
@@ -244,10 +252,10 @@ You need Python 3.12. Tests run offline; running the agents needs an OpenAI API 
 
 ```bash
 git clone https://github.com/Deimos2002/eu-tenders-response-agents.git
-cd eu-tender-response-agents
+cd eu-tenders-response-agents
 python -m venv .venv
 .venv/Scripts/python -m pip install -e ".[dev]"      # on macOS/Linux: .venv/bin/python
-.venv/Scripts/python -m pytest -q                    # 46 offline tests, no API key
+.venv/Scripts/python -m pytest -q                    # offline tests, no API key
 cp .env.example .env                                 # add OPENAI_API_KEY to run the agents
 .venv/Scripts/python -m tw.evals.run --agent multi --split dev
 ```
@@ -269,6 +277,8 @@ All settings are environment variables, read from `.env` (template: [`.env.examp
 | `MCP_HTTP_TOKEN` | Bearer token for the HTTP transport (32 characters or more) | none, required |
 | `MCP_HTTP_PORT`, `MCP_ALLOWED_HOSTS` | HTTP port and public host names behind a tunnel or proxy | `8765`, none |
 | `TW_DATA_DIR`, `TW_CACHE_DIR` | Data and cache directories | `data/`, `.cache/` |
+| `DATABASE_URL` | Postgres connection of the review app | none, required by the app |
+| `TW_DAILY_LIVE_RUNS` | Live agent runs the review app allows per day | `0` (recorded runs only) |
 | `TW_CACHE_ONLY` | `1` replays from the response cache only: a cache miss is an error, never an API call | off |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Langfuse project keys and region (Python SDK v4); tracing is off without them | none, `https://cloud.langfuse.com` |
 
@@ -276,6 +286,20 @@ A run costs about $0.012 (graph) to $0.017 (single agent) per tender at list pri
 from the cache.
 
 ## Interfaces
+
+Review app ([`tw/web.py`](tw/web.py), [`web/`](web/)):
+
+| Route | What it does |
+|---|---|
+| `GET /api/tenders` | Tenders, whether each has a recorded run, and live runs left today |
+| `POST /api/bids` | Opens a private review from a recorded run, or starts the agents (`live: true`, capped per day) |
+| `GET /api/bids/{id}` | Requirements, evidence, draft and current findings |
+| `PUT /api/bids/{id}/draft` | Saves an edit and re-runs the reviewer's checks on it |
+| `POST /api/bids/{id}/approve` | Approves the exact text in the request, once, and writes it to the outbox |
+
+There is no login: a review is reached only by its random id. The recorded runs in `data/demo/runs.json` are the
+graph's cached runs, rebuilt with `python -m tw.record`. To work on the UI, start Postgres and the API
+(`uvicorn tw.web:create_app --factory` with `DATABASE_URL` set), then `npm ci && npm run dev` in `web/`.
 
 Command line:
 
@@ -301,7 +325,14 @@ the official MCP client; third-party clients can use the same transport ([`docs/
 
 ## Deployment
 
-The agents run locally; there is no hosted instance. Configure `COMPLIANCE_API_URL`
+[`infra/main.bicep`](infra/main.bicep) defines the review app and its database in an existing Container Apps
+environment. The database is billed while it runs. CI publishes the tested image to GHCR from `main`.
+
+```bash
+az deployment group create -g <resource group> -f infra/main.bicep   -p image=ghcr.io/deimos2002/eu-tenders-response-agents:<commit sha> environmentId=<environment resource id>      dbPassword=<24+ letters and digits> approvalSecret=<32+ chars> openaiApiKey=<optional>
+```
+
+Configure `COMPLIANCE_API_URL`
 to use your own compliance service; the tool is disabled by default. Read-only MCP
 servers can be exposed to a hosted client through the authenticated HTTP transport
 behind a reverse proxy or tunnel.
@@ -383,10 +414,11 @@ agent, the graph (quarantine, evidence filtering, reviewer loop, approval token)
 models that obey the attacker, the tool pins, and the Langfuse publishing (with a fake client, and the
 cache-only mode that must never call the API). Regression tests also cover malformed provider output,
 retry headers, approval-key initialization races, outbox collisions, structured-output validation and
-unknown model costs. The [CI template](ci/github-actions.yml) defines Python 3.12–3.14 on Linux and 3.14
+unknown model costs. The [CI workflow](.github/workflows/ci.yml) defines Python 3.12–3.14 on Linux and 3.14
 on Windows, with pinned actions and a checksum-verified Gitleaks scan of Git history.
-GitHub Actions is not enabled in this public repository. Copy the template to
-`.github/workflows/ci.yml` and push with workflow-authorized credentials to enable it.
+A separate job tests the review app's API on Postgres and runs a Playwright test against the built image.
+Locally, `tests/test_web.py` is skipped unless `TEST_DATABASE_URL` points to a disposable database (it drops its
+table), and `npm run e2e` in `web/` needs the app running on port 8000.
 
 ## Project structure
 
@@ -404,11 +436,15 @@ tw/
   identifiers.py       shared tender identifier grammar for readers and outbox
   kb.py                knowledge-base access rules
   ted.py, specs.py     TED frames, synthetic specifications and gold labels
+  web.py               review app API; serves the built UI
+  record.py            rebuilds the recorded runs the app opens
   evals/run.py         evaluation runner
   evals/attacks.py     injection suite
   evals/rescore.py     re-score saved runs from their drafts with the current checker
   evals/langfuse_sync.py  datasets, runs, traces and scores in Langfuse (cache replay)
-data/                  tender frames, specifications and gold labels, knowledge base, tool pins
+data/                  tender frames, specifications and gold labels, knowledge base, tool pins, recorded runs
+web/                   React and TypeScript UI, Playwright test
+infra/                 Bicep template for Azure
 docs/                  MCP connection guide and evaluation reports
 tests/                 offline tests with scripted models
 ```
@@ -420,7 +456,8 @@ Known limitations:
 - Both agents check the cumulative token budget before each call; the final call can exceed the threshold.
   This is a stop condition, not a hard provider billing cap. Unknown models produce `null` cost, not zero;
   configured prices are historical estimates and do not include cache discounts or actual billing.
-- The approval graph uses an in-memory checkpointer. Process restart loses approval state. The outbox and
+- The graph itself uses an in-memory checkpointer. The review app stores each finished run in Postgres, so a
+  review survives a restart, but a live run in progress does not. The app has no user accounts. The outbox and
   its audit log are separate local writes, not a crash-atomic transaction. Approval tokens have no expiry
   or single-use enforcement; keep the key private and use this as a local prototype.
 - Published draft checks recognize specific patterns; requirement coverage is not classification accuracy

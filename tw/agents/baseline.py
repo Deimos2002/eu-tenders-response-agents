@@ -82,6 +82,7 @@ class RunResult:
     revisions: int = 0              # writer rounds triggered by the reviewer
     open_issues: list[str] = field(default_factory=list)  # reviewer issues left after the last round
     tokens_by_node: dict = field(default_factory=dict)
+    sections: list[str] = field(default_factory=list)     # required section titles, to re-check an edited draft
 
     def to_dict(self) -> dict:
         return asdict(self)

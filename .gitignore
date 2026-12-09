@@ -20,3 +20,6 @@ results/**
 !results/multi/20261007-170805_test/summary.json
 !results/multi/20261007-170805_test/rows.jsonl
 data/specs/*__*
+node_modules/
+web/dist/
+web/test-results/

@@ -345,6 +345,7 @@ async def run_multi(tender_id: str, llm, servers=None) -> RunResult:
         res.tool_calls = [{"name": c.name, "arguments": {k: str(v)[:80] for k, v in c.arguments.items()},
                            "ok": c.ok, "chars": c.chars} for c in hub.log]
     res.requirements = [{k: r[k] for k in ("id", "text", "mandatory", "points")} for r in values.get("requirements", [])]
+    res.sections = values.get("sections", [])
     res.matrix = matrix_from(values)
     res.draft = values.get("draft", "")
     res.gaps = [e["req_id"] for e in values.get("evidence", []) if e["status"] == "gap"]
