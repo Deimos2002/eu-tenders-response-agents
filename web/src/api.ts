@@ -1,3 +1,6 @@
+export type Status = "covered" | "partial" | "gap" | "out_of_scope";
+export type Coverage = Partial<Record<Status, number>>;
+
 export interface Tender {
   id: string;
   language: string;
@@ -5,6 +8,7 @@ export interface Tender {
   buyer: string;
   deadline: string | null;
   recorded: boolean;
+  coverage: Coverage;
 }
 
 export interface Requirement {
@@ -12,7 +16,7 @@ export interface Requirement {
   text: string;
   mandatory: boolean;
   points: number | null;
-  status: "covered" | "partial" | "gap" | "out_of_scope";
+  status: Status;
   section: string;
   evidence: string[];
 }
