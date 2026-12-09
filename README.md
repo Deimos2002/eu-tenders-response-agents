@@ -18,6 +18,8 @@ tools, and what prompt injection can make each of them do.
 > tender frames are real public notices; the specifications built on them are synthetic. Nothing is sent to a
 > real buyer.
 
+**[Try the live review app](https://tenders-demo.ashyisland-fb3eded8.italynorth.azurecontainerapps.io)**: recorded drafts, no sign-up. Live agent runs are off.
+
 ![The review app: requirements with their status and evidence on the left, the draft response on the right](docs/img/review.png)
 
 FastAPI, PostgreSQL, React and TypeScript around a LangGraph workflow. Run it with `docker compose up --build`
@@ -244,7 +246,7 @@ servers it is allowed to use.
 | Security | HMAC approval tokens, SHA-256 tool pins, bearer-token HTTP transport, gitleaks |
 | Observability | Langfuse (optional): traces, datasets, experiment runs and scores |
 | Quality | pytest with scripted models, Playwright, ruff, GitHub Actions |
-| Deployment | Docker, Bicep for Azure Container Apps and PostgreSQL Flexible Server |
+| Deployment | Docker, Bicep for Azure Container Apps, external PostgreSQL (Neon) |
 
 ## Getting started
 
@@ -325,11 +327,12 @@ the official MCP client; third-party clients can use the same transport ([`docs/
 
 ## Deployment
 
-[`infra/main.bicep`](infra/main.bicep) defines the review app and its database in an existing Container Apps
-environment. The database is billed while it runs. CI publishes the tested image to GHCR from `main`.
+[`infra/main.bicep`](infra/main.bicep) runs the review app in an existing Container Apps environment, with one small
+replica always on. The database is external: any PostgreSQL 13 or later, such as Neon's free plan. CI publishes
+the tested image to GHCR from `main`. The command asks for `databaseUrl`, so it stays out of the shell history.
 
 ```bash
-az deployment group create -g <resource group> -f infra/main.bicep   -p image=ghcr.io/deimos2002/eu-tenders-response-agents:<commit sha> environmentId=<environment resource id>      dbPassword=<24+ letters and digits> approvalSecret=<32+ chars> openaiApiKey=<optional>
+az deployment group create -g <resource group> -f infra/main.bicep   -p image=ghcr.io/deimos2002/eu-tenders-response-agents:<commit sha> environmentId=<environment resource id> \n     location=<environment region>
 ```
 
 Configure `COMPLIANCE_API_URL`

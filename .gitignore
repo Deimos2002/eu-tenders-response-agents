@@ -23,3 +23,5 @@ data/specs/*__*
 node_modules/
 web/dist/
 web/test-results/
+.neon
+.env.local
