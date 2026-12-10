@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from tw import web
 from tw.agents.baseline import RunResult
+from tw.buyer import leaks
 from tw.llm import LLMError
 from tw.mcp_servers import outbox
 
@@ -40,10 +41,13 @@ def open_review(client):
 
 def test_every_recorded_run_opens_without_issues(client):
     listed = {t["id"]: t["coverage"] for t in client.get("/api/tenders").json()["tenders"] if t["recorded"]}
-    assert len(listed) == 23
+    assert len(listed) == 24
     for tender_id, coverage in listed.items():
         bid = client.post("/api/bids", json={"tender_id": tender_id}).json()
-        assert bid["status"] == "review" and bid["requirements"] and bid["issues"] == []
+        assert bid["status"] == "review" and bid["requirements"]
+        # Wording the writer left after its last revision stays visible to the bid manager; nothing else may remain.
+        assert all(i.startswith("Français à corriger") for i in bid["issues"]), (tender_id, bid["issues"])
+        assert leaks(bid["buyer_draft"]) == []
         assert coverage == Counter(r["status"] for r in bid["requirements"])
 
 
@@ -54,13 +58,39 @@ def test_edit_is_rechecked_and_private_to_its_review(client):
     assert client.get(f"/api/bids/{other['id']}").json()["draft"] == other["draft"]
 
 
-def test_approval_sends_exactly_the_text_shown_once(client, tmp_path):
+def test_approval_sends_exactly_the_buyer_version_shown_once(client, tmp_path):
     bid = open_review(client)
-    text = bid["draft"] + "\nFinal edit."
-    assert client.post(f"/api/bids/{bid['id']}/approve", json={"draft": text}).json()["status"] == "approved"
-    assert [p.read_text(encoding="utf-8") for p in tmp_path.glob("*.md")] == [text]
+    text = bid["draft"].replace("## Matrice", "Final edit.\n\n## Matrice", 1)  # the matrix is regenerated for the buyer
+    approved = client.post(f"/api/bids/{bid['id']}/approve", json={"draft": text}).json()
+    assert approved["status"] == "approved" and "\nFinal edit.\n" in approved["buyer_draft"]
+    assert [p.read_text(encoding="utf-8") for p in tmp_path.glob("*.md")] == [approved["buyer_draft"]]
     assert client.post(f"/api/bids/{bid['id']}/approve", json={"draft": text}).status_code == 409
     assert client.put(f"/api/bids/{bid['id']}/draft", json={"draft": "late"}).status_code == 409
+
+
+def test_internal_ids_block_approval_and_export(client, tmp_path):
+    bid = open_review(client)
+    leaky = bid["draft"].replace("## Matrice", "Voir REF-001.\n\n## Matrice", 1)
+    assert client.post(f"/api/bids/{bid['id']}/approve", json={"draft": leaky}).status_code == 409
+    assert list(tmp_path.glob("*.md")) == []
+    client.put(f"/api/bids/{bid['id']}/draft", json={"draft": leaky})
+    assert client.get(f"/api/bids/{bid['id']}/export.docx").status_code == 409
+
+
+def test_export_is_a_word_file_of_the_buyer_version(client):
+    bid = open_review(client)
+    r = client.get(f"/api/bids/{bid['id']}/export.docx")
+    assert r.status_code == 200 and r.content[:2] == b"PK"
+    assert "wordprocessingml" in r.headers["content-type"]
+
+
+def test_tenders_show_deadline_status_and_bids_the_decision(client):
+    tenders = client.get("/api/tenders").json()["tenders"]
+    assert all(t["deadline_status"] in ("open", "closed", "unknown") for t in tenders)
+    bid = open_review(client)
+    assert bid["decision"]["verdict"] == "no_go_unless_partner"
+    assert [b["req_id"] for b in bid["decision"]["blockers"]] == ["R-12"]
+    assert "20000" not in bid["buyer_draft"]
 
 
 def test_live_run_is_stored_and_capped(client, monkeypatch):

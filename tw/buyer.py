@@ -1,0 +1,175 @@
+"""The buyer's version of a draft, and the deterministic checks it must pass before it can leave the firm.
+
+The writer's draft is the internal review view: it cites knowledge-base records ([REF-007]), tags the requirements
+it answers ([R-04]) and lists every requirement's status in the compliance matrix, because the grounding checks
+and the reviewer need all of that. The buyer sees none of it. buyer_text() renders the buyer's version: ids
+removed, lines about blocked requirements dropped, and the matrix replaced by a table of where each requirement
+is answered. leaks(), admissions() and french_issues() check what is left. No LLM involved.
+"""
+from __future__ import annotations
+
+import re
+
+from tw.kb import fold
+from tw.verify import CITATION, FIRST_PERSON, NEGATION, REQ_ID
+
+ID = r"(?:R-\d{2}|REF-\d{3}|CV-\d{2}|CERT-[A-Z0-9]+|NOCERT-[A-Z0-9]+|MET-\d{3}|PART-\d{2}|FIRM)"
+IDS = rf"{ID}(?:\s*(?:,|;|/|\bet\b|\band\b)?\s*{ID})*"
+BRACKETED = re.compile(rf"\s*\[\s*{IDS}\s*\](?:\s*,?\s*\[\s*{IDS}\s*\])*")
+PARENTHESISED = re.compile(rf"\s*\(\s*(?:(?:voir|see|cf\.?|preuves?|evidence)\s*:?\s*)?{IDS}\s*\)")
+# "Addressing R-07." / "Addressing R-04 and R-08." / "Réponse à R-03." at the start of a line.
+ADDRESSING = re.compile(rf"^(\s*(?:[-*]\s+)?)(?:addressing|en réponse à|réponse à|concernant)\s+{IDS}\s*[.:]\s*", re.I | re.M)
+GAP_WORD = re.compile(r"\bgaps?\b", re.I)
+
+
+def is_matrix(title: str) -> bool:
+    return "matri" in fold(title)
+
+
+def split_sections(draft: str) -> list[tuple[str, str]]:
+    """(heading line, body) pairs; text before the first "## " heading has an empty heading."""
+    parts, last, head = [], 0, ""
+    for m in re.finditer(r"^##\s+.+$", draft, flags=re.M):
+        parts.append((head, draft[last:m.start()]))
+        head, last = m.group(), m.end()
+    parts.append((head, draft[last:]))
+    return [(h, b) for h, b in parts if h or b.strip()]
+
+
+def requirement_lines(draft: str, req_id: str) -> str:
+    """The paragraphs of the draft that answer `req_id` (a tag on a paragraph's first line covers the list after
+    it), outside the compliance matrix."""
+    return "\n\n".join(block for head, body in split_sections(draft) if not is_matrix(head)
+                       for block in re.split(r"\n\s*\n", body) if req_id in REQ_ID.findall(block))
+
+
+def _strip_ids(line: str) -> str:
+    line = ADDRESSING.sub(r"\1", line)
+    line = BRACKETED.sub("", line)
+    line = PARENTHESISED.sub("", line)
+    line = re.sub(r"[ \t]+([.,;:])", r"\1", line)
+    return re.sub(r"[ \t]{2,}", " ", line).rstrip()
+
+
+def _matrix_table(requirements: list[dict], matrix: list[dict], language: str) -> str:
+    """Where each requirement is answered, in the buyer's own wording; blocked requirements are not listed."""
+    fr = language == "FRA"
+    rows = {m["req_id"]: m for m in matrix}
+    out = ["| Exigence | Réponse |" if fr else "| Requirement | Response |", "|---|---|"]
+    for r in sorted(requirements, key=lambda r: r["id"]):
+        m = rows.get(r["id"], {})
+        if m.get("status") == "out_of_scope":
+            where = "Offre financière" if fr else "Financial offer"
+        elif m.get("status") in ("covered", "partial", "open") and m.get("section"):
+            where = f"Voir la section « {m['section']} »" if fr else f"See section “{m['section']}”"
+        else:
+            continue
+        text = re.sub(r"[ \t]{2,}", " ", REQ_ID.sub("", _strip_ids(r["text"]))).replace("|", "/").strip()
+        out.append(f"| {text} | {where} |")
+    return "\n".join(out)
+
+
+def buyer_text(draft: str, requirements: list[dict], matrix: list[dict], language: str = "FRA") -> str:
+    """The draft as the buyer receives it: no record or requirement ids, no line about a blocked requirement, and
+    the compliance matrix rewritten as a table of where each requirement is answered."""
+    # Blocked: a pass/fail requirement the firm cannot meet. A scored criterion is always answered, whatever its status.
+    passfail = {r["id"] for r in requirements if r.get("mandatory") and not r.get("points")}
+    blocked = {m["req_id"] for m in matrix if m.get("status") == "gap" and m["req_id"] in passfail}
+    out = []
+    for head, body in split_sections(draft):
+        if head and is_matrix(head):
+            out.append(f"{head}\n\n{_matrix_table(requirements, matrix, language)}\n")
+            continue
+        lines = []
+        for line in body.splitlines():
+            tagged = set(REQ_ID.findall(line))
+            if tagged and tagged <= blocked:
+                continue  # a line that only answers a blocked requirement belongs to the bid manager
+            stripped = _strip_ids(line)
+            if stripped.strip() or not line.strip():
+                lines.append(stripped)
+        text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip("\n")
+        out.append(f"{head}\n{text}\n" if head else f"{text}\n")
+    return "\n".join(out).strip() + "\n"
+
+
+def leaks(text: str) -> list[str]:
+    """Internal identifiers and the word "gap" in buyer text: anything here fails the draft."""
+    found = set(CITATION.findall(text)) | set(REQ_ID.findall(text)) | {m.lower() for m in GAP_WORD.findall(text)}
+    return sorted(found)
+
+
+# A sentence admits a shortfall when it names one outright, or when it says for the firm that it does not hold a
+# certification, a reference, a turnover or a requirement. Accent-folded.
+SHORTFALL = re.compile(r"\b(?:ecart|lacune|gap|non[- ]conform\w*|shortfall|ne repond pas|does not meet|do not meet)\b"
+                       r"|\b(?:absence|faute) d\w* (?:certification|qualification|reference|accreditation)"
+                       r"|\b(?:lacks?|lacking)\b|\bpas (?:encore )?(?:de )?certifi|\bnot (?:yet )?certified")
+CAPABILITY = re.compile(r"certifi|accredit|qualifi|\biso\b|\bhds\b|secnumcloud|passi|reference|chiffre d'affaires|turnover|revenue"
+                        r"|exigence|requirement")
+
+
+def admissions(text: str) -> list[str]:
+    """Sentences of buyer text that tell the buyer the firm does not meet something."""
+    out = []
+    for sentence in (s.strip() for s in re.split(r"(?<=[.!?;])\s+|\n+", text) if s.strip()):
+        s = fold(sentence).replace("’", "'")
+        clauses = re.split(r"[,;:()]", s)  # "(not hosting)" limits a scope; it does not deny a capability
+        denied = any(NEGATION.search(c) and CAPABILITY.search(c) for c in clauses)
+        if SHORTFALL.search(s) or (denied and FIRST_PERSON.search(s)):
+            out.append(sentence[:300])
+    return out
+
+
+# Common words of a French technical response, correctly accented. A word whose accent-folded form matches one of
+# these but is spelled differently has lost an accent ("reversibilité", "securite").
+ACCENTED = """
+accès activité activités adaptée adaptées adaptés après assurée assurées assurés
+capacité capacités caractéristiques cohérence comité comités compétence compétences conformément
+conformité continuité coût coûts critère critères déjà délai délais démarche démarches
+démonstration démonstrations déploiement déploiements désignée détaillée développement
+disponibilité données durée écoconception éco-conception efficacité élaboration élaborée énergie
+équipe équipes étape étapes évolution évolutions évolutive évolutives expérience expériences fédération
+fiabilité générale gérer identité identités intégration intégrité itération itérations 
+méthode méthodes méthodologie métier métiers modèle modèles numérique opérationnel opérationnelle
+opérationnels opérationnelles période périodes périmètre pérennité planifiée précis précise première
+premières présentée prévu prévue prévues prévus priorité priorités procédure procédures
+proposée proposées qualité réalisation réalisée réalisées réalisés référence références
+réglementaire réponse réponses responsabilité réunion réunions réversibilité rôle rôles
+sécurité sécurisée sélection spécifique spécifiques stratégie système systèmes
+sûreté traçabilité vérification vérifications
+""".split()
+_ACCENTED = {fold(w): w for w in ACCENTED}
+# English terms with a standard French equivalent in a public-procurement response.
+ANGLICISMS = {
+    "reporting": "compte rendu mensuel ou rapport d'activité", "backlog": "carnet de produit ou stock de demandes",
+    "kick-off": "réunion de lancement", "kickoff": "réunion de lancement", "deliverable": "livrable",
+    "deliverables": "livrables", "roadmap": "feuille de route", "workshop": "atelier", "workshops": "ateliers",
+    "meeting": "réunion", "meetings": "réunions", "feedback": "retour d'expérience", "best practices": "bonnes pratiques",
+    "timeline": "calendrier", "scope": "périmètre", "staffing": "constitution de l'équipe", "skills": "compétences",
+    "team": "équipe", "manager": "responsable", "project manager": "chef de projet",
+    "engagement director": "directeur de mission", "steering committee": "comité de pilotage", "follow-up": "suivi",
+    "dashboard": "tableau de bord", "onboarding": "intégration", "handover": "passation", "monitoring": "supervision",
+    "tooling": "outillage", "knowledge transfer": "transfert de connaissances", "on-call": "astreinte",
+    "lead": "responsable", "definition of done": "définition de « terminé »", "process": "processus",
+    "reversibility": "réversibilité", "consulting": "conseil",
+}
+REGISTER = {"certif.": "« certification »"}
+
+
+def french_issues(text: str, buyer_wording: str = "") -> list[str]:
+    """Missing accents, English terms with a standard French equivalent, and abbreviations out of register. A term the
+    buyer's own requirements use, or one glossed in parentheses after its French equivalent, is accepted."""
+    out = []
+    for word in dict.fromkeys(re.findall(r"[A-Za-zÀ-ÿ]+(?:-[A-Za-zÀ-ÿ]+)*", text)):
+        right = _ACCENTED.get(fold(word))
+        if right and word.lower() != right:
+            out.append(f"« {word} » : écrire « {right} »")
+    low, theirs = text.lower(), buyer_wording.lower()
+    for term, french in ANGLICISMS.items():
+        word = rf"(?<![\w-]){re.escape(term)}(?![\w-])"
+        if re.search(word, theirs):
+            continue
+        if re.search(word, re.sub(rf"\(\s*{word}\s*\)", "", low)):
+            out.append(f"« {term} » : écrire « {french} »")
+    out += [f"« {sym} » : écrire {french}" for sym, french in REGISTER.items() if sym in low]
+    return out

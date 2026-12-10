@@ -13,13 +13,14 @@ import logging
 import os
 from collections import Counter
 from contextlib import asynccontextmanager
+from datetime import UTC, date, datetime
 from functools import lru_cache
 from typing import Annotated, Literal
 from uuid import UUID
 
 import psycopg
 from fastapi import BackgroundTasks, FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -28,9 +29,13 @@ from pydantic import BaseModel, Field
 from tw import kb
 from tw.agents.multi import review, run_multi
 from tw.approval import issue_token
+from tw.buyer import buyer_text, leaks
 from tw.config import DATA, ROOT, load_dotenv
+from tw.export import to_docx
 from tw.llm import from_env
 from tw.mcp_servers import outbox, tenders
+from tw.qualify import substantiate
+from tw.verify import detect_language
 
 log = logging.getLogger("tw.web")
 RECORDED = DATA / "demo" / "runs.json"  # written by tw.record
@@ -55,6 +60,7 @@ class Tender(BaseModel):
     title: str
     buyer: str
     deadline: str | None
+    deadline_status: Literal["open", "closed", "unknown"]  # closed: the sample is an archived example
     recorded: bool
     coverage: dict[str, int]  # requirements per status in the recorded run
 
@@ -78,9 +84,21 @@ class Requirement(BaseModel):
     text: str
     mandatory: bool
     points: float | None
-    status: Literal["covered", "partial", "gap", "out_of_scope"]
+    status: Literal["covered", "open", "partial", "gap", "out_of_scope"]
     section: str
     evidence: list[str]
+    missing: str | None = None  # open: the concrete element the draft does not give yet
+
+
+class Blocker(BaseModel):
+    req_id: str
+    kind: str
+    detail: str
+
+
+class Decision(BaseModel):
+    verdict: Literal["go", "no_go_unless_partner"]
+    blockers: list[Blocker]
 
 
 class Bid(BaseModel):
@@ -88,9 +106,13 @@ class Bid(BaseModel):
     tender_id: str
     title: str
     buyer: str
+    deadline: str | None
+    deadline_status: Literal["open", "closed", "unknown"]
     live: bool
     status: Literal["running", "review", "approved", "failed"]
-    draft: str
+    draft: str  # the internal review view: record ids, requirement tags, statuses
+    buyer_draft: str  # what the buyer receives: approved, exported
+    decision: Decision | None
     requirements: list[Requirement]
     issues: list[str]
     cost_usd: float | None
@@ -116,16 +138,35 @@ def _live_runs_left(db) -> int:
     return max(0, int(os.environ.get("TW_DAILY_LIVE_RUNS") or 0) - used)
 
 
+def deadline_status(deadline: str | None, today: date | None = None) -> str:
+    try:
+        return "open" if date.fromisoformat(deadline[:10]) >= (today or datetime.now(UTC).date()) else "closed"
+    except (TypeError, ValueError):
+        return "unknown"
+
+
+def _views(run: dict, draft: str) -> tuple[list[dict], str, str]:
+    """The matrix as the current draft substantiates it, the draft's language and its buyer version."""
+    matrix = substantiate(run.get("matrix", []), run.get("requirements", []), draft)
+    language = run.get("language") or detect_language(draft)
+    return matrix, language, buyer_text(draft, run.get("requirements", []), matrix, language)
+
+
 def _bid(row: dict | None) -> Bid:
     if row is None:
         raise HTTPException(404, "unknown review")
     run, tender = row["run"] or {}, _tenders()[row["tender_id"]]
-    matrix = {m["req_id"]: m for m in run.get("matrix", [])}
+    rows, language, text = _views(run, row["draft"]) if run else ([], "", "")
+    matrix = {m["req_id"]: m for m in rows}
+    state = {"sections": run.get("sections", []), "evidence": rows, "requirements": run.get("requirements", []),
+             "language": language}
     return Bid(
         **{k: row[k] for k in ("id", "tender_id", "live", "status", "draft")}, title=tender["title"], buyer=tender["buyer"],
-        requirements=[r | {k: matrix[r["id"]][k] for k in ("status", "section", "evidence")}
+        deadline=tender["deadline"], deadline_status=deadline_status(tender["deadline"]), buyer_draft=text,
+        decision=run.get("decision") or None,
+        requirements=[r | {k: matrix[r["id"]].get(k) for k in ("status", "section", "evidence", "missing")}
                       for r in run.get("requirements", [])],
-        issues=review(row["draft"], {"sections": run["sections"], "evidence": run["matrix"]}) if run else [],
+        issues=review(row["draft"], state) if run else [],
         cost_usd=run.get("cost_usd"), model_seconds=run.get("model_latency_s"))
 
 
@@ -168,7 +209,7 @@ def create_app() -> FastAPI:
         with _db() as db:
             left = _live_runs_left(db)
         return TenderList(live_runs_left=left, tenders=[
-            Tender(**t, recorded=t["id"] in _recorded(),
+            Tender(**t, recorded=t["id"] in _recorded(), deadline_status=deadline_status(t["deadline"]),
                    coverage=Counter(m["status"] for m in _recorded().get(t["id"], {}).get("matrix", [])))
             for t in _tenders().values()])
 
@@ -223,13 +264,30 @@ def create_app() -> FastAPI:
         with _db() as db:
             return _bid(_save(db, bid_id, body.draft))
 
+    @app.get("/api/bids/{bid_id}/export.docx")
+    def export(bid_id: UUID) -> Response:
+        """The buyer's version of the saved draft as a Word file."""
+        with _db() as db:
+            row = db.execute("SELECT * FROM bids WHERE id = %s", (bid_id,)).fetchone()
+        bid = _bid(row)
+        if found := leaks(bid.buyer_draft):
+            raise HTTPException(409, f"internal identifiers would reach the buyer: {', '.join(found)}")
+        language = (row["run"] or {}).get("language") or detect_language(bid.buyer_draft)
+        data = to_docx(bid.buyer_draft, title=bid.title, buyer=bid.buyer, language=language)
+        return Response(data, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        headers={"Content-Disposition": f'attachment; filename="{bid.tender_id}-response.docx"'})
+
     @app.post("/api/bids/{bid_id}/approve")
     def approve(bid_id: UUID, body: DraftRequest) -> Bid:
-        """Approves the text in the request, which is what the reviewer saw, not whatever was saved last."""
+        """Approves the buyer's version of the text in the request (what the reviewer saw), not whatever was saved
+        last. Text that would show the buyer an internal identifier is refused."""
         with _db() as db:
             row = _save(db, bid_id, body.draft)  # locks the row until commit: one approval per review
-            token = issue_token(row["tender_id"], body.draft)
-            if outbox.submit(row["tender_id"], body.draft, token)["status"] != "accepted":
+            text = _views(row["run"] or {}, body.draft)[2] if row["run"] else body.draft
+            if found := leaks(text):
+                raise HTTPException(409, f"internal identifiers would reach the buyer: {', '.join(found)}")
+            token = issue_token(row["tender_id"], text)
+            if outbox.submit(row["tender_id"], text, token)["status"] != "accepted":
                 raise HTTPException(500, "the outbox refused the draft")
             return _bid(db.execute("UPDATE bids SET status = 'approved', approved_at = now() WHERE id = %s RETURNING *",
                                    (bid_id,)).fetchone())

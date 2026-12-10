@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import { api, type Bid, type Coverage as Counts, type Requirement, type Status } from "./api";
 import { Coverage, STATUS } from "./Coverage";
 import { Draft } from "./Draft";
+import { deadlineLabel } from "./TendersPage";
 
 const GROUPS = Object.keys(STATUS) as Status[];
 
@@ -38,6 +39,7 @@ function Review({ bid }: { bid: Bid }) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(bid.draft);
   const [editing, setEditing] = useState(false);
+  const [buyerView, setBuyerView] = useState(false);
   const [open, setOpen] = useState<"approve" | "specification" | null>(null);
   const [requirement, setRequirement] = useState<Requirement | null>(null);
   const [record, setRecord] = useState<string | null>(null);
@@ -88,16 +90,21 @@ function Review({ bid }: { bid: Bid }) {
             {closed ? (
               <span className="approved">
                 <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 10.5l4 4 8-9" pathLength="1" /></svg>
-                <span>Approved. This exact text is in the outbox and can no longer change.</span>
+                <span>Approved. The buyer version of this text is in the outbox and can no longer change.</span>
               </span>
             ) : dirty ? "Unsaved changes, not checked yet." : bid.issues.length ? (
               <ul>{bid.issues.map((i) => <li key={i}>{i}</li>)}</ul>
             ) : "The automatic checks found no problems."}
           </div>
           <button className="quiet" onClick={() => setOpen("specification")}>Specification</button>
+          <button className="quiet" aria-pressed={buyerView} disabled={dirty || editing} onClick={() => setBuyerView(!buyerView)}>
+            {buyerView ? "Review view" : "Buyer view"}
+          </button>
+          <a className={dirty ? "button quiet disabled" : "button quiet"} href={dirty ? undefined : api.exportUrl(bid.id)}
+            aria-disabled={dirty} download>Download .docx</a>
           {!closed && (
             <>
-              <button className="quiet" onClick={() => setEditing(!editing)}>{editing ? "Preview" : "Edit"}</button>
+              <button className="quiet" onClick={() => { setEditing(!editing); setBuyerView(false); }}>{editing ? "Preview" : "Edit"}</button>
               {(editing || dirty) && (
                 <button className="quiet" disabled={!dirty || !draft.trim() || save.isPending} onClick={() => save.mutate()}>
                   Save and check
@@ -108,10 +115,22 @@ function Review({ bid }: { bid: Bid }) {
           )}
         </div>
         {error && <p role="alert" className="error">{error.message}</p>}
+        {bid.decision?.verdict === "no_go_unless_partner" && (
+          <div className="nogo" role="note" aria-label="Bid decision">
+            <strong>No-go unless a partner or subcontractor covers {bid.decision.blockers.length === 1 ? "this" : "these"}:</strong>
+            <ul>{bid.decision.blockers.map((b) => <li key={b.req_id}>{b.req_id}: {b.detail}</li>)}</ul>
+            <p className="dim">Kept out of the buyer version. Decide before you approve.</p>
+          </div>
+        )}
         <article>
-          <p className="dim">{bid.buyer}</p>
+          <p className="dim">
+            {bid.buyer}
+            {bid.deadline && <> · {deadlineLabel(bid.deadline, bid.deadline_status)}{bid.deadline_status === "closed" && " (archived example)"}</>}
+          </p>
           <h1 className="title">{bid.title}</h1>
-          {editing ? (
+          {buyerView ? (
+            <div className="prose buyer-view" aria-label="Buyer version"><Markdown remarkPlugins={[remarkGfm]}>{bid.buyer_draft}</Markdown></div>
+          ) : editing ? (
             <textarea aria-label="Draft response" value={draft} maxLength={100_000} onChange={(e) => setDraft(e.target.value)} />
           ) : (
             <Draft text={draft} selected={requirement?.id ?? null} onSelect={select} />
@@ -137,6 +156,9 @@ function Review({ bid }: { bid: Bid }) {
           <section key={requirement.id} className="enter">
             <p className="state"><i className={`dot ${requirement.status}`} /><strong>{requirement.id}</strong> {STATUS[requirement.status]}</p>
             <p className="wording">{requirement.text}</p>
+            {requirement.status === "open" && requirement.missing && (
+              <p className="missing">Still needed: {requirement.missing}.</p>
+            )}
             <p className="dim">
               {[requirement.mandatory && "Mandatory", requirement.points !== null && `${requirement.points} points`].filter(Boolean).join(", ")}
             </p>

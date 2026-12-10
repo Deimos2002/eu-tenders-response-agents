@@ -38,8 +38,13 @@ def scripted_model(gold: dict, first_draft_extra: str = ""):
         return out
 
     def draft():
-        ids = " ".join(r["id"] for r in gold["requirements"])
-        body = "\n\n".join(f"## {s}\nNous traitons {ids} [FIRM]." for s in sections)
+        tags = ", ".join(r["id"] for r in gold["requirements"])
+        answer = ("Quorvelle Conseil s'engage sur ces exigences [FIRM]. Hélène Varnier, directrice de mission (19 ans "
+                  "d'expérience), dirige l'équipe [CV-01]. Trois prestations similaires en témoignent [REF-001] [REF-002] "
+                  f"[REF-003]. [{tags}]")
+        top = "\n\n".join(f"### {t}\nQuorvelle Conseil détaille ici son approche de façon précise et vérifiable [FIRM]."
+                           for t in ("Organisation et gouvernance", "Méthode", "Livrables", "Calendrier"))
+        body = "\n\n".join(f"## {s}\n{answer}" + (f"\n\n{top}" if s == sections[1] else "") for s in sections)
         return f"# Mémoire technique\n\n{body}\n"
 
     def respond(messages, tools):
@@ -137,7 +142,7 @@ def test_only_a_human_approval_token_reaches_the_outbox():
             graph = build_graph(llm, research, Usage(), submit_hub=submit)
             cfg = {"configurable": {"thread_id": f"t-{token_for}"}}
             await graph.ainvoke({"tender_id": TID, "spec": "R-01 test", "revisions": 0}, cfg)
-            draft = graph.get_state(cfg).values["draft"]
+            draft = graph.get_state(cfg).tasks[0].interrupts[0].value["buyer_draft"]  # what the person approves
             token = approval.issue_token(TID, draft) if token_for == "draft" else approval.issue_token(TID, "other")
             await graph.ainvoke(Command(resume={"approval_token": token}), cfg)
             return graph.get_state(cfg).values

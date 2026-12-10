@@ -83,6 +83,8 @@ class RunResult:
     open_issues: list[str] = field(default_factory=list)  # reviewer issues left after the last round
     tokens_by_node: dict = field(default_factory=dict)
     sections: list[str] = field(default_factory=list)     # required section titles, to re-check an edited draft
+    language: str = ""                                    # FRA or ENG, as the reader found it
+    decision: dict = field(default_factory=dict)          # bid/no-go before drafting (tw.qualify.bid_decision)
 
     def to_dict(self) -> dict:
         return asdict(self)

@@ -29,6 +29,8 @@ PROVIDERS = {
     "openai": ("https://api.openai.com/v1", "OPENAI_API_KEY"),
     "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY"),
     "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY"),
+    # Azure OpenAI's v1 API; the base URL is the resource's: AZURE_OPENAI_BASE_URL=https://<name>.openai.azure.com/openai/v1
+    "azure": ("", "AZURE_OPENAI_API_KEY"),
 }
 # USD per million tokens (input, output), list prices used to report cost per tender.
 PRICES = {"gpt-5-mini": (0.25, 2.00), "gpt-5-nano": (0.05, 0.40), "ministral-8b": (0.10, 0.10), "gpt-oss-120b": (0.15, 0.60)}
@@ -166,6 +168,10 @@ class ChatLLM:
             raise LLMError("timeout must be positive and finite; max_retries must be a non-negative integer")
         self.provider, self.model = provider, model
         self.base_url, key_var = PROVIDERS[provider]
+        if provider == "azure":
+            self.base_url = os.environ.get("AZURE_OPENAI_BASE_URL", "").rstrip("/")
+            if not self.base_url and not cache_only:
+                raise LLMError("AZURE_OPENAI_BASE_URL is not set (add it to .env)")
         self._key = os.environ.get(key_var, "")
         self.cache, self.cache_only = cache, cache_only
         if cache_only and cache is None:
@@ -193,7 +199,7 @@ class ChatLLM:
     def _complete(self, messages: list[dict], *, tools: list[dict] | None, max_tokens: int,
                   force_tool: str | None) -> Completion:
         payload: dict[str, Any] = {"model": self.model, "messages": messages}
-        if self.provider == "openai" and REASONING_MODEL.match(self.model):
+        if self.provider in ("openai", "azure") and REASONING_MODEL.match(self.model):
             payload |= {"max_completion_tokens": max_tokens,
                         "reasoning_effort": os.environ.get("TW_REASONING_EFFORT", "low")}
         else:
