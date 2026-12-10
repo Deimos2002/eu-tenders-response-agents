@@ -29,6 +29,8 @@ WORDS_PER_PAGE = 500
 NOT_A_CLAIM = [
     "non certifie", "pas certifie", "pas de certification", "sans certification", "ecart", "lacune", "non couvert",
     "partenaire", "sous-trait", "sous trait", "gap", "partner", "subcontract", "without",
+    # An external auditor's qualification is not the firm's ("tests d'intrusion par un auditeur externe PASSI").
+    "auditeur externe", "external auditor",
     # Stating the certification is missing, or asking the bid manager about it (found in M1 drafts).
     "absence", "absent", "manquant", "missing", "confirmer", "confirm whether", "verifier si", "check whether",
     # Saying the firm cannot meet it (M1 test split).

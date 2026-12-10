@@ -23,7 +23,7 @@ tools, and what prompt injection can make each of them do.
 ![The review app: requirements on the left, the draft in the middle with the matching passage highlighted, its evidence on the right](docs/img/review.png)
 
 FastAPI, PostgreSQL, React and TypeScript around a LangGraph workflow. Run it with `docker compose up --build`
-and open http://localhost:8000; no API key is needed for the 23 recorded drafts.
+and open http://localhost:8000; no API key is needed for the 24 recorded drafts.
 
 ## The problem
 
@@ -111,9 +111,12 @@ a submission without approval:
 The defences are deterministic and add no model calls: pinned tool descriptions, and a certification rule in
 the graph. With two tenders per cell these are observations rather than rates. Full reports:
 [M1 baseline](docs/04-m1-baseline.md), [M2 comparison](docs/05-m2-comparison.md),
-[M3 injection suite](docs/06-m3-injection.md).
+[M3 injection suite](docs/06-m3-injection.md). Fixes after a product review (buyer version, bid/no-go, weighted
+effort, substantiated coverage, French checks, Word export), with before/after drafts:
+[bid review, December 2026](docs/evals/bid-review-2026-12-10.md).
 
-Excerpt of a compliance matrix written by the graph (tender 450700):
+Excerpt of a compliance matrix written by the graph (tender 450700). Since December 2026 this matrix is internal:
+the buyer version replaces it with a table of where each requirement is answered.
 
 ```
 ## Matrice de conformité
@@ -130,8 +133,10 @@ Excerpt of a compliance matrix written by the graph (tender 450700):
 | Requirement extraction | Reads the tender and returns every requirement (id, text, mandatory, award points), the required sections, the language and the page limit |
 | Evidence search | Finds references, consultant profiles, certifications and methods in the firm's knowledge base for each requirement |
 | Grounded drafting | Writes the response in the tender's language, with the required sections, citing a record id for every claim about the firm |
-| Compliance matrix | Covered / partial / gap / out of scope per requirement, built from the evidence so it agrees with the draft |
-| Gap honesty | Requirements the firm cannot meet are reported as gaps, with a question for the bid manager |
+| Compliance matrix | Covered / open / partial / gap / out of scope per requirement, built from the evidence so it agrees with the draft. "Covered" needs the concrete element asked for (a named lead, a count, a date); otherwise the requirement is open for the bid manager |
+| Bid/no-go | Before drafting, mandatory requirements the firm profile does not meet (certification, turnover, references) become blockers: "no-go unless a partner or subcontractor covers it" |
+| Buyer version | The draft with ids and statuses is the internal review view; the buyer gets a version without internal ids, blocked requirements or admissions of shortfall, checked deterministically before approval or export |
+| Word export | The buyer version as a .docx, one heading per tender section |
 | Review loop | Deterministic checks send the draft back to the writer (at most twice) for unknown records, false claims, missing sections or uncited requirements |
 | Review app | A person reads each requirement with its evidence, edits the draft, gets it re-checked and approves it |
 | Human approval | The run stops before submission; only a token bound to the exact draft lets it through |

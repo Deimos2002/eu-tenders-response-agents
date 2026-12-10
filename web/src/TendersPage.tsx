@@ -4,8 +4,12 @@ import { useNavigate } from "react-router-dom";
 import { api } from "./api";
 import { Coverage } from "./Coverage";
 
-const day = (iso: string) =>
+export const day = (iso: string) =>
   new Date(iso.slice(0, 10)).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** "Closed 30 Jul 2026" for an archived example, "Due 12 Jan 2027" for an open notice. */
+export const deadlineLabel = (deadline: string | null, status: string) =>
+  !deadline ? "" : `${status === "closed" ? "Closed" : "Due"} ${day(deadline)}`;
 
 export function TendersPage() {
   const navigate = useNavigate();
@@ -24,6 +28,7 @@ export function TendersPage() {
   const needle = search.toLowerCase();
   const shown = data?.tenders.filter((t) => `${t.title} ${t.buyer} ${t.id}`.toLowerCase().includes(needle));
   const opening = create.isPending || create.isSuccess ? create.variables.tender_id : null;
+  const archived = data?.tenders.filter((t) => t.deadline_status === "closed").length ?? 0;
 
   return (
     <main className="index">
@@ -31,6 +36,12 @@ export function TendersPage() {
       <p className="lede">
         Agents drafted a response to each one for a fictional firm. Check the evidence, edit the text, approve it.
       </p>
+      {archived > 0 && (
+        <p className="notice" role="note">
+          {archived === data!.tenders.length ? "All" : archived} of these notices are archived examples: their deadlines have
+          passed, so they show how the agents work, not tenders you can still answer.
+        </p>
+      )}
       <input type="search" aria-label="Search" placeholder="Search by title, buyer or notice number"
         value={search} onChange={(e) => setSearch(e.target.value)} />
       {create.error && <p role="alert" className="error">{create.error.message}</p>}
@@ -49,7 +60,10 @@ export function TendersPage() {
             {t.recorded ? (
               <Coverage counts={t.coverage} style={t.id === opening ? { viewTransitionName: "coverage" } : undefined} />
             ) : <span className="dim">No draft</span>}
-            <p className="deadline">{t.deadline && day(t.deadline)}</p>
+            <p className={`deadline ${t.deadline_status}`}>
+              {deadlineLabel(t.deadline, t.deadline_status)}
+              {t.deadline_status === "closed" && <span className="tag">Archived</span>}
+            </p>
             {data!.live_runs_left > 0 && (
               <button className="quiet live" disabled={create.isPending} onClick={() => create.mutate({ tender_id: t.id, live: true })}>
                 Run agents now

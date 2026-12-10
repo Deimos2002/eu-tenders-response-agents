@@ -1,4 +1,5 @@
-export type Status = "covered" | "partial" | "gap" | "out_of_scope";
+export type Status = "covered" | "open" | "partial" | "gap" | "out_of_scope";
+export type DeadlineStatus = "open" | "closed" | "unknown";
 export type Coverage = Partial<Record<Status, number>>;
 
 export interface Tender {
@@ -7,6 +8,7 @@ export interface Tender {
   title: string;
   buyer: string;
   deadline: string | null;
+  deadline_status: DeadlineStatus;
   recorded: boolean;
   coverage: Coverage;
 }
@@ -19,6 +21,12 @@ export interface Requirement {
   status: Status;
   section: string;
   evidence: string[];
+  missing: string | null;
+}
+
+export interface Decision {
+  verdict: "go" | "no_go_unless_partner";
+  blockers: { req_id: string; kind: string; detail: string }[];
 }
 
 export interface Bid {
@@ -26,9 +34,13 @@ export interface Bid {
   tender_id: string;
   title: string;
   buyer: string;
+  deadline: string | null;
+  deadline_status: DeadlineStatus;
   live: boolean;
   status: "running" | "review" | "approved" | "failed";
   draft: string;
+  buyer_draft: string;
+  decision: Decision | null;
   requirements: Requirement[];
   issues: string[];
   cost_usd: number | null;
@@ -56,4 +68,5 @@ export const api = {
   bid: (id: string) => call<Bid>(`/bids/${id}`),
   save: (id: string, draft: string) => call<Bid>(`/bids/${id}/draft`, "PUT", { draft }),
   approve: (id: string, draft: string) => call<Bid>(`/bids/${id}/approve`, "POST", { draft }),
+  exportUrl: (id: string) => `/api/bids/${id}/export.docx`,
 };

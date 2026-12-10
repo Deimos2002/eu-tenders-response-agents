@@ -1,8 +1,10 @@
 import type { CSSProperties } from "react";
 import type { Coverage as Counts, Status } from "./api";
 
-export const STATUS: Record<Status, string> = { gap: "Gap", partial: "Partial", covered: "Covered", out_of_scope: "Out of scope" };
-const ORDER: Status[] = ["covered", "partial", "gap", "out_of_scope"];
+export const STATUS: Record<Status, string> = {
+  gap: "Gap", open: "Open", partial: "Partial", covered: "Covered", out_of_scope: "Out of scope",
+};
+const ORDER: Status[] = ["covered", "open", "partial", "gap", "out_of_scope"];
 
 /** One mark per requirement. */
 export function Coverage({ counts, style }: { counts: Counts; style?: CSSProperties }) {
