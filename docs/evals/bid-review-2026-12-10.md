@@ -29,7 +29,7 @@ The 24 recorded runs were regenerated with the new graph on `gpt-5-mini` (Azure 
 
 Coverage now counts only substantiated requirements. 454948 R-02 (a 60-point criterion the researcher marked as a gap) is the one uncovered requirement. 16 of 24 tenders are no-go unless a partner covers the blocker: every one is a certification the firm does not hold (SecNumCloud, ISO/IEC 20000-1, ISO 14001, HDS) or a service it does not do. These are the gaps planted in the dataset.
 
-Left for the bid manager in the app (wording the writer kept after its last revision): "lead" in four French drafts, "reporting" in one and "reversibilité" in one. Some English text keeps French terms ("comité de pilotage") that the checker does not catch.
+Left for the bid manager in the app: "reporting" in one French draft (462758). The six French drafts were re-recorded after the writer was given the checker's own list of English terms; two earlier "lead" findings were the certification title "ISO 27001 Lead Implementer", which the checker now accepts. Some English text keeps French terms ("comité de pilotage") that the checker does not catch.
 
 ## Lyon, Métropole de Lyon (450105, TMA Sign&Go)
 
