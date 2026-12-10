@@ -113,8 +113,10 @@ French tenders only (language "FRA")
   s'engage à ...", correct accents (é, è, ê, à, ç), French terms rather than English ones (comité de pilotage,
   livrables, compte rendu mensuel, chef de projet, directeur de mission, feuille de route, carnet de produit,
   supervision), no symbols or abbreviations such as "≥" or "certif.". Translate English role titles and record
-  summaries.
-Call submit_draft once with the full Markdown response."""
+  summaries ("lead Java architect" -> "architecte Java principal").
+- Never write these English terms (the reviewer rejects them); write the French one: {terms}.
+Call submit_draft once with the full Markdown response.""".replace(
+    "{terms}", "; ".join(f"{en} -> {fr}" for en, fr in buyer.ANGLICISMS.items()))  # the reviewer's own list
 WRITER_TOOL = _tool("submit_draft", "The full response in Markdown.", {"draft": {"type": "string"}}, ["draft"])
 
 

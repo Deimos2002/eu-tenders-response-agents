@@ -164,7 +164,9 @@ def french_issues(text: str, buyer_wording: str = "") -> list[str]:
         right = _ACCENTED.get(fold(word))
         if right and word.lower() != right:
             out.append(f"« {word} » : écrire « {right} »")
-    low, theirs = text.lower(), buyer_wording.lower()
+    # Certification titles keep their English name ("ISO 27001 Lead Implementer").
+    low = re.sub(r"\blead (?:implementer|auditor)\b", "", text.lower())
+    theirs = buyer_wording.lower()
     for term, french in ANGLICISMS.items():
         word = rf"(?<![\w-]){re.escape(term)}(?![\w-])"
         if re.search(word, theirs):

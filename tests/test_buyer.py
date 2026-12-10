@@ -162,3 +162,8 @@ def test_deadline_status_marks_past_notices_as_closed():
     assert deadline_status("2026-07-30", date(2026, 12, 10)) == "closed"
     assert deadline_status("2027-01-15", date(2026, 12, 10)) == "open"
     assert deadline_status(None) == "unknown"
+
+
+def test_french_issues_accept_certification_titles():
+    assert french_issues("Thomas Leborgne, ISO 27001 Lead Implementer, appui RGPD.") == []
+    assert french_issues("Le lead technique pilote les sprints.")
