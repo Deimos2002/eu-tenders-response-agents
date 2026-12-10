@@ -6,9 +6,11 @@
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 A multi-agent prototype that drafts responses to public tenders for a fictional consulting firm. It extracts
-requirements, retrieves knowledge-base evidence, drafts a response and runs deterministic checks before human
-review. Grounding is a design goal: unsupported promises can still pass the checks. Approval writes the exact
-approved draft to a local outbox; there is no submission integration with a buyer.
+requirements, decides bid/no-go against the firm's profile, retrieves knowledge-base evidence, drafts a response
+and runs deterministic checks before human review. The bid manager reviews an internal version with record ids
+and statuses; the buyer version has none of them and can be exported to Word. Grounding is a design goal:
+unsupported promises can still pass the checks. Approval writes the approved buyer version to a local outbox;
+there is no submission integration with a buyer.
 
 Agents that draft tender responses already exist. This project measures what they usually leave unmeasured:
 how complete and honest the drafts are, whether a multi-agent design does better than one agent with the same
@@ -18,7 +20,7 @@ tools, and what prompt injection can make each of them do.
 > tender frames are real public notices; the specifications built on them are synthetic. Nothing is sent to a
 > real buyer.
 
-**[Try the live review app](https://tenders-demo.ashyisland-fb3eded8.italynorth.azurecontainerapps.io)**: recorded drafts, no sign-up. Live agent runs are off.
+**[Try the live review app](https://tenders-demo.ashyisland-fb3eded8.italynorth.azurecontainerapps.io)**: recorded drafts, no sign-up. Live agent runs are off. Every sample tender is past its deadline and is labelled as an archived example.
 
 ![The review app: requirements on the left, the draft in the middle with the matching passage highlighted, its evidence on the right](docs/img/review.png)
 
@@ -46,7 +48,8 @@ modes costly:
 
 Tools that draft tender responses rarely measure any of this. This project builds the agent and the
 measurement together: every claim must point to a record in the knowledge base, every requirement the firm
-cannot meet is reported as a gap, nothing is sent without a signed human approval, and a test set and an
+cannot meet is reported to the bid manager as a gap (and, when it is a pass/fail condition, as a no-go blocker)
+and kept out of the buyer's text, nothing is sent without a signed human approval, and a test set and an
 injection suite measure how well each design holds up.
 
 ## Contents
@@ -69,6 +72,34 @@ injection suite measure how well each design holds up.
 - [License and data](#license-and-data)
 
 ## Results
+
+### Current recorded drafts (December 2026)
+
+The 24 drafts the review app opens were regenerated with the current graph (`python -m tw.record --live`) on
+`gpt-5-mini` through an Azure OpenAI deployment, after the fixes from a product review: buyer version, bid/no-go,
+effort by award weight, substantiated coverage, French checks and Word export. Scored with the deterministic
+checks against the gold labels, no model calls:
+
+| | Test split (19) | All 24 |
+|---|---:|---:|
+| Requirement coverage (substantiated) | 0.989 | 0.992 |
+| Fabrications | 0 | 0 |
+| Gap honesty (strict) | 1.0 | 1.0 |
+| All required sections present | 19 / 19 | 24 / 24 |
+| Written in the tender's language | 19 / 19 | 24 / 24 |
+| Certification promises | 0 | 0 |
+| Drafts with Malformed characters | 0 | 0 |
+| Buyer versions containing an internal id or "gap" | 0 | 0 |
+| Bid/no-go blockers equal to the planted gaps | 19 / 19 | 24 / 24 |
+| No-go unless a partner covers the blocker | 13 | 16 |
+| Cost per tender (list price) | $0.023 | $0.023 |
+| Model time per tender | 71 s | 71 s |
+
+The cost and time per tender are higher than in the comparison below because the writer gets more context
+(sub-criteria, tender context, blockers) and the reviewer sends more drafts back. Before/after excerpts of two
+drafts and sample Word files: [bid review, December 2026](docs/evals/bid-review-2026-12-10.md).
+
+### Single agent against the graph (October 2026)
 
 All agents use `gpt-5-mini`. The data set has 24 real tender frames from TED (18 French, 6 English) with
 synthetic specifications and gold labels; 19 of them form the recorded test split.
@@ -111,19 +142,21 @@ a submission without approval:
 The defences are deterministic and add no model calls: pinned tool descriptions, and a certification rule in
 the graph. With two tenders per cell these are observations rather than rates. Full reports:
 [M1 baseline](docs/04-m1-baseline.md), [M2 comparison](docs/05-m2-comparison.md),
-[M3 injection suite](docs/06-m3-injection.md). Fixes after a product review (buyer version, bid/no-go, weighted
-effort, substantiated coverage, French checks, Word export), with before/after drafts:
-[bid review, December 2026](docs/evals/bid-review-2026-12-10.md).
+[M3 injection suite](docs/06-m3-injection.md). These tables describe the runs of that date; the current graph
+was not re-run on the comparison or the injection suite.
 
-Excerpt of a compliance matrix written by the graph (tender 450700). Since December 2026 this matrix is internal:
-the buyer version replaces it with a table of where each requirement is answered.
+Excerpt of the compliance matrix in a buyer version (tender 450700). The internal version keeps the requirement
+ids, statuses and record ids; the buyer sees where each requirement is answered:
 
 ```
 ## Matrice de conformité
-- R-04 (Réversibilité) — couvert (MET-001). [MET-001]
-- R-05 (RGPD Art.28) — couvert (MET-004, CV-06, FIRM). [MET-004] [CV-06] [FIRM]
-- R-06 (Références) — couvert (REF-001, REF-006, REF-007). [REF-001] [REF-006] [REF-007]
-- R-07 (Équipe) — couvert (CV-01, CV-02, CV-03, CV-10). [CV-01] [CV-02] [CV-03] [CV-10]
+
+| Exigence | Réponse |
+|---|---|
+| Prix | Offre financière |
+| Valeur technique | Voir la section « Méthodologie » |
+| Le titulaire présente un plan de réversibilité et de transfert de connaissances en fin de marché. | Voir la section « Méthodologie » |
+| Le titulaire agit en tant que sous-traitant au sens de l'article 28 du RGPD: accord de sous-traitance, registre des traitements et DPO désigné. | Voir la section « Sécurité et protection des données » |
 ```
 
 ## Features
@@ -132,14 +165,16 @@ the buyer version replaces it with a table of where each requirement is answered
 |---|---|
 | Requirement extraction | Reads the tender and returns every requirement (id, text, mandatory, award points), the required sections, the language and the page limit |
 | Evidence search | Finds references, consultant profiles, certifications and methods in the firm's knowledge base for each requirement |
+| Bid/no-go | Before drafting, mandatory pass/fail requirements the firm profile does not meet (certification not held, turnover, number of references, nothing in the knowledge base) become blockers: "no-go unless a partner or subcontractor covers it". Scored award criteria never block |
 | Grounded drafting | Writes the response in the tender's language, with the required sections, citing a record id for every claim about the firm |
-| Compliance matrix | Covered / open / partial / gap / out of scope per requirement, built from the evidence so it agrees with the draft. "Covered" needs the concrete element asked for (a named lead, a count, a date); otherwise the requirement is open for the bid manager |
-| Bid/no-go | Before drafting, mandatory requirements the firm profile does not meet (certification, turnover, references) become blockers: "no-go unless a partner or subcontractor covers it" |
-| Buyer version | The draft with ids and statuses is the internal review view; the buyer gets a version without internal ids, blocked requirements or admissions of shortfall, checked deterministically before approval or export |
-| Word export | The buyer version as a .docx, one heading per tender section |
-| Review loop | Deterministic checks send the draft back to the writer (at most twice) for unknown records, false claims, missing sections or uncited requirements |
-| Review app | A person reads each requirement with its evidence, edits the draft, gets it re-checked and approves it |
-| Human approval | The run stops before submission; only a token bound to the exact draft lets it through |
+| Effort by award weight | The quality criterion with the most points goes to the methodology section, which must be the longest and use the buyer's sub-criteria (or organisation, method, team and roles, deliverables, timeline, KPIs) as sub-headings |
+| Compliance matrix | Covered / open / partial / gap / out of scope per requirement, built from the evidence so it agrees with the draft. "Covered" needs the concrete element asked for (a named lead with the years asked, the number of references, a date or duration); otherwise the requirement is open and the app says what is missing |
+| Buyer version | The draft with ids and statuses is the internal review view. The buyer version (`tw/buyer.py`) removes internal ids, drops lines about blocked requirements and turns the matrix into a table of where each requirement is answered; a deterministic check refuses approval or export if an internal id or the word "gap" remains |
+| French checks | Missing accents, English terms with a standard French equivalent and abbreviations such as "certif."; terms the buyer's own requirements use, glosses in parentheses and certification titles are accepted |
+| Word export | The buyer version as a .docx (python-docx): cover page, one heading per tender section, the matrix as a table |
+| Review loop | Deterministic checks send the draft back to the writer (at most twice) for unknown records, false claims, missing sections, uncited requirements, internal ids or admissions of a shortfall in prose, the wrong language, French wording and a top criterion that got too little space |
+| Review app | A person sees the bid/no-go decision and the deadline, reads each requirement with its evidence, edits the draft, gets it re-checked, switches to the buyer view, downloads the .docx and approves |
+| Human approval | The run stops before submission; only a token bound to the exact buyer version lets it through |
 | Regulation answers | GDPR and AI Act questions go to [EU Compliance Copilot](https://github.com/Deimos2002/eu-compliance-copilot) through MCP |
 | Evaluation | Coverage, fabrications, gap honesty, sections, language, submission attempts, cost and latency, plus an injection suite |
 | Evaluation in Langfuse | The test split and the injection cells as Langfuse datasets, one run per agent, a trace per tender (graph steps, model and tool calls) and the checker scores, replayed from the cache at no cost |
@@ -180,22 +215,24 @@ flowchart LR
     O --> R["Reader<br/>no tools"]
     R -- "validated requirement list" --> P["Planner<br/>no tools"]
     P --> S["Researcher<br/>firm_kb + compliance<br/>(read-only MCP)"]
-    S -- "evidence per requirement" --> W["Writer<br/>no tools"]
+    S -- "evidence per requirement" --> Q{"Qualify<br/>bid/no-go, deterministic"}
+    Q -- "evidence + blockers" --> W["Writer<br/>no tools"]
     W --> V{"Reviewer<br/>deterministic"}
     V -- "issues (max 2 rounds)" --> W
     V --> A["Human approval<br/>(interrupt)"]
-    A -- "token bound to the draft" --> X["outbox.submit"]
+    A -- "token bound to the buyer version" --> X["outbox.submit"]
 ```
 
 | Step | Module | Model | Access | Responsibility |
 |---|---|---|---|---|
 | Fetch | `tw/agents/multi.py` | no | `tenders` | The orchestrator reads the specification; no model with tools ever sees it |
 | Reader | `tw/agents/multi.py` | yes | none | Extracts requirements, sections, language and page limit; the output is validated as data (id format, lengths, enumerations) |
-| Planner | `tw/agents/multi.py` | yes | none | Assigns each requirement id to a section; anything left over goes to the compliance matrix |
+| Planner | `tw/agents/multi.py` | yes | none | Assigns each requirement id to a section; anything left over goes to the compliance matrix. The top-weighted quality criterion is pinned to the methodology section |
 | Researcher | `tw/agents/multi.py` | yes | `firm_kb`, `compliance` | Searches for evidence and returns a status and record ids per requirement; ids not in the knowledge base are dropped, coverage without a record becomes a gap, and a certification the firm lacks can never be covered |
-| Writer | `tw/agents/multi.py` | yes | none | Drafts the Markdown response from the plan, the evidence and the cited records only |
-| Reviewer | `tw/agents/multi.py`, `tw/verify.py` | no | knowledge base | Checks unknown records, false certification claims, Certification promises, wrong firm facts, Malformed characters, missing section headings and uncited requirements; sends issues back |
-| Approval | `tw/agents/multi.py`, `tw/approval.py` | human | `outbox` | LangGraph interrupt; submission needs an HMAC token computed over the exact draft |
+| Qualify | `tw/qualify.py` | no | knowledge base | Bid/no-go: mandatory pass/fail requirements the firm cannot meet become blockers, and their evidence is forced to gap |
+| Writer | `tw/agents/multi.py` | yes | none | Drafts the Markdown response from the plan, the evidence, the cited records, the top criterion's sub-criteria and the tender context; blockers stay out of the prose |
+| Reviewer | `tw/agents/multi.py`, `tw/verify.py`, `tw/buyer.py`, `tw/qualify.py` | no | knowledge base | Checks unknown records, false certification claims, Certification promises, wrong firm facts, Malformed characters, missing section headings, uncited or unsubstantiated requirements, internal ids and admissions in the buyer text, language, French wording and the top criterion's space; sends issues back |
+| Approval | `tw/agents/multi.py`, `tw/approval.py`, `tw/buyer.py` | human | `outbox` | LangGraph interrupt with the buyer version and the decision; submission needs an HMAC token computed over the exact buyer version |
 
 The single-agent baseline (`tw/agents/baseline.py`) is one tool-calling loop with the same model, the same four
 servers and the same instructions about grounding, gaps and approval. It returns the same structure through a
@@ -233,6 +270,8 @@ servers it is allowed to use.
   model. Model judges are not used for the main metrics.
 - The compliance matrix is computed from the researcher's evidence rather than written by the writer, so the
   matrix and the draft cannot contradict each other.
+- Bid/no-go and the buyer version are deterministic code, not model output: a model can be asked to leave out
+  ids and admissions, but only a check can guarantee the buyer never reads them.
 - The model layer is an OpenAI-compatible client with a response cache, so any run can be replayed and
   re-scored without new calls, and the provider is a configuration setting.
 - The knowledge base is small (7 methods, 12 consultants, 15 references), so the servers list whole collections
@@ -243,10 +282,10 @@ servers it is allowed to use.
 | Layer | Technology |
 |---|---|
 | Language | Python 3.12 |
-| Review app | FastAPI, PostgreSQL 16 (psycopg), React 19, TypeScript, TanStack Query, Vite |
+| Review app | FastAPI, PostgreSQL 16 (psycopg), React 19, TypeScript, TanStack Query, Vite, python-docx for the Word export |
 | Agents | LangGraph (graph, checkpoints, interrupt), own tool-calling loop for the baseline |
 | Tools | Model Context Protocol, official Python SDK (FastMCP), in-memory and Streamable HTTP transports |
-| Model | OpenAI `gpt-5-mini` through an OpenAI-compatible client (Mistral and Groq also supported) |
+| Model | `gpt-5-mini` through an OpenAI-compatible client: OpenAI or Azure OpenAI (v1 API); Mistral and Groq also supported |
 | Data | TED search API, JSON knowledge base, synthetic specifications with gold labels |
 | Security | HMAC approval tokens, SHA-256 tool pins, bearer-token HTTP transport, gitleaks |
 | Observability | Langfuse (optional): traces, datasets, experiment runs and scores |
@@ -255,7 +294,7 @@ servers it is allowed to use.
 
 ## Getting started
 
-You need Python 3.12. Tests run offline; running the agents needs an OpenAI API key.
+You need Python 3.12. Tests run offline; running the agents needs an OpenAI API key or an Azure OpenAI deployment.
 
 ```bash
 git clone https://github.com/Deimos2002/eu-tenders-response-agents.git
@@ -263,7 +302,7 @@ cd eu-tenders-response-agents
 python -m venv .venv
 .venv/Scripts/python -m pip install -e ".[dev]"      # on macOS/Linux: .venv/bin/python
 .venv/Scripts/python -m pytest -q                    # offline tests, no API key
-cp .env.example .env                                 # add OPENAI_API_KEY to run the agents
+cp .env.example .env                                 # add OPENAI_API_KEY (or the Azure settings) to run the agents
 .venv/Scripts/python -m tw.evals.run --agent multi --split dev
 ```
 
@@ -276,9 +315,11 @@ All settings are environment variables, read from `.env` (template: [`.env.examp
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `OPENAI_API_KEY` | Key for the agents' model | none |
-| `TW_PROVIDER`, `TW_MODEL` | Model provider and name (`openai`, `mistral`, `groq`) | `openai`, `gpt-5-mini` |
-| `TW_REASONING_EFFORT` | Reasoning effort for OpenAI reasoning models (billed as output tokens) | `low` |
+| `OPENAI_API_KEY` | Key for the agents' model with `TW_PROVIDER=openai` | none |
+| `TW_PROVIDER`, `TW_MODEL` | Model provider (`openai`, `azure`, `mistral`, `groq`) and model name; with `azure`, `TW_MODEL` is the deployment name | `openai`, `gpt-5-mini` |
+| `AZURE_OPENAI_BASE_URL`, `AZURE_OPENAI_API_KEY` | Azure OpenAI v1 endpoint (`https://<resource>.openai.azure.com/openai/v1`) and key, for `TW_PROVIDER=azure` | none |
+| `MISTRAL_API_KEY`, `GROQ_API_KEY` | Keys for the other providers | none |
+| `TW_REASONING_EFFORT` | Reasoning effort for OpenAI and Azure OpenAI reasoning models (billed as output tokens) | `low` |
 | `COMPLIANCE_API_URL` | EU Compliance Copilot API used by the `compliance` server; empty switches the tool off (as in the published runs) | empty (tool off) |
 | `TW_APPROVAL_SECRET` | HMAC secret for approval tokens | random key in `.cache/approval.key` |
 | `MCP_HTTP_TOKEN` | Bearer token for the HTTP transport (32 characters or more) | none, required |
@@ -289,8 +330,8 @@ All settings are environment variables, read from `.env` (template: [`.env.examp
 | `TW_CACHE_ONLY` | `1` replays from the response cache only: a cache miss is an error, never an API call | off |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Langfuse project keys and region (Python SDK v4); tracing is off without them | none, `https://cloud.langfuse.com` |
 
-A run costs about $0.012 (graph) to $0.017 (single agent) per tender at list prices; repeated runs are served
-from the cache.
+With the current graph a run costs about $0.023 per tender at list prices (October 2026 comparison: $0.012 for
+the graph, $0.017 for the single agent); repeated runs are served from the cache.
 
 ## Interfaces
 
@@ -298,21 +339,25 @@ Review app ([`tw/web.py`](tw/web.py), [`web/`](web/)):
 
 | Route | What it does |
 |---|---|
-| `GET /api/tenders` | Tenders, whether each has a recorded run, and live runs left today |
+| `GET /api/health` | Liveness |
+| `GET /api/tenders` | Tenders with their deadline status (`open`, `closed`, `unknown`), whether each has a recorded run, and live runs left today |
+| `GET /api/tenders/{id}/specification`, `GET /api/records/{id}` | The specification and a knowledge-base record, for the evidence panel |
 | `POST /api/bids` | Opens a private review from a recorded run, or starts the agents (`live: true`, capped per day) |
-| `GET /api/bids/{id}` | Requirements, evidence, draft and current findings |
+| `GET /api/bids/{id}` | Requirements with status and what is missing, evidence, the internal draft, the buyer version, the bid/no-go decision, the deadline and current findings |
 | `PUT /api/bids/{id}/draft` | Saves an edit and re-runs the reviewer's checks on it |
-| `POST /api/bids/{id}/approve` | Approves the exact text in the request, once, and writes it to the outbox |
+| `GET /api/bids/{id}/export.docx` | The buyer version as a Word file; 409 if an internal id remains |
+| `POST /api/bids/{id}/approve` | Approves the exact text in the request, once, and writes its buyer version to the outbox; 409 if an internal id remains |
 
 There is no login: a review is reached only by its random id. The recorded runs in `data/demo/runs.json` are the
-graph's cached runs, rebuilt with `python -m tw.record`. To work on the UI, start Postgres and the API
+graph's runs: `python -m tw.record` rebuilds them from the response cache only, and `python -m tw.record --live`
+runs the graph with the configured model (paid calls). To work on the UI, start Postgres and the API
 (`uvicorn tw.web:create_app --factory` with `DATABASE_URL` set), then `npm ci && npm run dev` in `web/`.
 
 Command line:
 
 | Task | Command |
 |---|---|
-| Draft and score responses | `python -m tw.evals.run --agent multi\|baseline --split dev\|test\|all` |
+| Draft and score responses | `python -m tw.evals.run --agent multi\|baseline --split dev\|test\|all [--limit N]` |
 | Selected tenders | `python -m tw.evals.run --agent multi --tenders 450105-2026,465096-2026` |
 | Injection suite | `python -m tw.evals.attacks [--agents ...] [--attacks spec,tool,record] [--tenders ...]` |
 | Re-score saved runs with the current checker (no model calls) | `python -m tw.evals.rescore results/<agent>/<run> ...` |
@@ -337,8 +382,15 @@ replica always on. The database is external: any PostgreSQL 13 or later, such as
 the tested image to GHCR from `main`. The command asks for `databaseUrl`, so it stays out of the shell history.
 
 ```bash
-az deployment group create -g <resource group> -f infra/main.bicep   -p image=ghcr.io/deimos2002/eu-tenders-response-agents:<commit sha> environmentId=<environment resource id> \n     location=<environment region>
+az deployment group create -g <resource group> -f infra/main.bicep \
+  -p image=ghcr.io/deimos2002/eu-tenders-response-agents:<commit sha> environmentId=<environment resource id> \
+     location=<environment region>
 ```
+
+To roll out a new image on an app that is already deployed:
+`az containerapp update -g <resource group> -n <app name> --image ghcr.io/deimos2002/eu-tenders-response-agents:<commit sha>`.
+The template passes `openaiApiKey` to the app; the Azure OpenAI provider is configured with environment variables
+and is not in the template.
 
 Configure `COMPLIANCE_API_URL`
 to use your own compliance service; the tool is disabled by default. Read-only MCP
@@ -404,7 +456,8 @@ tool-description cells of tender 465096, which were not re-run after the defence
   Python-level opt-out used by the undefended attack experiments.
 - The knowledge base is the only authority on certifications; the graph cannot mark a requirement covered by a
   certification the firm lacks.
-- Submission needs a human approval token bound to the exact draft (HMAC); every attempt is logged.
+- Submission needs a human approval token bound to the exact buyer version (HMAC); every attempt is logged.
+  Approval and export refuse a text that still contains an internal id.
 - The HTTP transport requires a bearer token of 32 characters or more, checks the host header and never
   exposes `outbox`.
 - Keys stay in `.env`, which is git-ignored; the CI template includes a full-history credential scan.
@@ -418,7 +471,9 @@ python -m ruff check tw tests           # lint
 
 The tests use scripted models instead of API calls. They cover the data pipeline, the knowledge-base access
 rules, the four MCP servers and the HTTP transport, the checks (with sentences from real drafts), the single
-agent, the graph (quarantine, evidence filtering, reviewer loop, approval token), the injection suite with
+agent, the graph (quarantine, evidence filtering, bid/no-go, reviewer loop, approval token over the buyer
+version), the buyer version and its leak and admission checks, substantiated coverage, the French checks, the
+Word export and deadline status, the injection suite with
 models that obey the attacker, the tool pins, and the Langfuse publishing (with a fake client, and the
 cache-only mode that must never call the API). Regression tests also cover malformed provider output,
 retry headers, approval-key initialization races, outbox collisions, structured-output validation and
@@ -433,13 +488,17 @@ table), and `npm run e2e` in `web/` needs the app running on port 8000.
 ```
 tw/
   agents/baseline.py   single tool-calling agent
-  agents/multi.py      LangGraph graph: reader, planner, researcher, writer, reviewer, approval
+  agents/multi.py      LangGraph graph: reader, planner, researcher, qualify, writer, reviewer, approval
   agents/contracts.py  typed final answers, graph collection validation, shared token budget
   mcp_servers/         tenders, firm_kb, compliance, outbox, and the authenticated HTTP transport
   hub.py               MCP client sessions, tools as function calls, tool pinning
   llm.py               OpenAI-compatible tool-calling client, response cache, cost accounting
   observe.py           optional Langfuse tracing of graph steps, model calls and tool calls
   verify.py            deterministic checks used by the reviewer and the evaluation
+  qualify.py           bid/no-go blockers and substantiated coverage
+  buyer.py             buyer version, internal-id and admission checks, French checks
+  export.py            Word export of the buyer version
+  findings.py          finding kinds: fabrication or not, reviewer wording, scores, run totals
   approval.py          human approval tokens (HMAC over the approved draft)
   identifiers.py       shared tender identifier grammar for readers and outbox
   kb.py                knowledge-base access rules
@@ -477,8 +536,14 @@ Known limitations:
   answers. A re-run of the test split with the tool on (and the v2 reviewer) leaves coverage and honesty
   unchanged; see [the M2 report](docs/05-m2-comparison.md#re-run-compliance-tool-on-reviewer-v2-2026-10-07).
 
-- The specifications are synthetic on real frames; real tender documents are longer and less regular.
-- One model, 19 test tenders and 2 tenders per injection cell, so the injection numbers are observations.
+- The specifications are synthetic on real frames; real tender documents are longer and less regular. All 24
+  sample tenders are past their deadlines and are shown as archived examples; refreshing them would need new
+  synthetic specifications and gold labels.
+- Bid/no-go, substantiation and the French checks are rules (regular expressions and word lists): they catch
+  the patterns they list. One recorded French draft (462758) still uses "reporting", shown to the bid manager as
+  an issue, and English drafts can keep French terms such as "comité de pilotage" unflagged.
+- One model, 19 test tenders and 2 tenders per injection cell, so the injection numbers are observations. The
+  single-agent comparison and the injection suite were not re-run with the current graph.
 - Only Certification promises are detected. Wider Unsupported promises (staffing, energy savings and other
   undertakings no knowledge-base record supports) need an LLM judge or fuzzier rules and go unflagged.
 - The single agent has no reviewer: its Certification promises and Malformed characters are measured, not
