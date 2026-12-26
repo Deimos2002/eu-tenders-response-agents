@@ -246,11 +246,15 @@ def _forced(llm, usage: Usage, node: str, system: str, user: str, tool: dict, ma
             if call["function"]["name"] == name:
                 try:
                     args = json.loads(call["function"]["arguments"] or "{}")
+                    if isinstance(args, dict):
+                        for field, spec in tool["function"]["parameters"]["properties"].items():
+                            if spec.get("items", {}).get("type") == "object":
+                                object_list(args.get(field), field)  # once, the sections came as one long string
+                        return args
                 except json.JSONDecodeError:
                     problem = "invalid JSON from the model"
-                    continue
-                if isinstance(args, dict):
-                    return args
+                except LLMError as e:
+                    problem = str(e)
     raise LLMError(f"{node}: {problem}")
 
 
@@ -616,7 +620,7 @@ def build_graph(llm, research_hub, usage: Usage, submit_hub=None):
             before = dict(numbered)
             # A correction that brings a fault of its own (internal ids, a word of English) is refused: the paragraph stays.
             changes = [c for c in object_list(raw.get("paragraphs"), "paragraphs")
-                       if not paragraph_issues(buyer.clean(str(c.get("text", "")), state["language"], wording), state)
+                       if not paragraph_issues(buyer.clean(buyer.unnumbered(str(c.get("text", ""))), state["language"], wording), state)
                        or paragraph_issues(before.get(c.get("number"), ""), state)]
             draft = buyer.correct(state["draft"], changes)
         else:

@@ -39,6 +39,11 @@ def paragraphs(draft: str) -> list[str]:
 TABLE_RULE = re.compile(r"(?m)^\|(?:\s*:?-+:?\s*\|)+\s*$")
 
 
+def unnumbered(text: str) -> str:
+    """A corrected paragraph without the "[11]" it was shown with, which the model sometimes copies."""
+    return re.sub(r"^\s*\[\d+\]\s*", "", text)
+
+
 def correct(draft: str, corrections: list[dict]) -> str:
     """`draft` with the paragraphs whose number a correction gives replaced. Asked for whole sections, the writer sent
     summaries of them back: the drafts lost up to 60% of their text. Headings stay, whatever the correction holds."""
@@ -49,7 +54,7 @@ def correct(draft: str, corrections: list[dict]) -> str:
             continue
         heads = re.match(r"(?:#+ .*(?:\n|$))*", parts[n - 1]).group().splitlines()
         kept = []
-        for line in drop_id_headings(re.sub(r"^\s*\[\d+\]\s*", "", text)).splitlines():
+        for line in drop_id_headings(unnumbered(text)).splitlines():
             if line.startswith("#"):
                 if is_matrix(line):
                     break

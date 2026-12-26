@@ -365,6 +365,27 @@ def test_a_plan_lost_to_long_thinking_is_asked_for_with_less():
     assert asyncio.run(run_multi(TID, llm)).finished and efforts == ["high", "medium"]
 
 
+def test_a_correction_that_copies_its_paragraph_number_is_kept():
+    text = "Quorvelle Conseil présente ici son équipe et son organisation."
+    llm, _ = scripted_model(load_gold(TID), "Nous ne sommes pas certifiés HDS.", worse=f"[12] {text}")
+    res = asyncio.run(run_multi(TID, llm))
+    assert text in res.draft and "[12]" not in res.draft
+
+
+def test_sections_sent_as_one_string_are_asked_for_again():
+    llm, _ = scripted_model(load_gold(TID))
+    original, failed = llm.respond, []
+
+    def respond(messages, tools):
+        if [t["function"]["name"] for t in tools] == ["submit_sections"] and not failed:
+            failed.append(True)
+            return _call("submit_sections", {"sections": "[{'title': 'Méthodologie', 'text': '...'}]"})
+        return original(messages, tools)
+
+    llm.respond = respond
+    assert asyncio.run(run_multi(TID, llm)).finished and failed
+
+
 def test_malformed_writer_output_becomes_a_run_error():
     llm, _ = scripted_model(load_gold(TID))
     original = llm.respond
