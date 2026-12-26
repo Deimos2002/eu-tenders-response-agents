@@ -214,6 +214,14 @@ def test_buyer_requirement_restatements_are_not_claims():
         assert not verify.false_certification_claims(sentence), sentence
 
 
+def test_a_french_denial_without_ne_pas_is_not_a_claim():
+    assert not verify.false_certification_claims(
+        "Hébergement SecNumCloud direct non assuré par Quorvelle Conseil selon nos enregistrements.")
+    assert not verify.false_certification_claims("Certification SecNumCloud non détenue par notre société.")
+    # "non seulement" means "not only": the claim stands.
+    assert verify.false_certification_claims("Nous sommes non seulement certifiés SecNumCloud mais aussi disponibles.")
+
+
 def test_claims_in_buyer_context_are_still_caught():
     for sentence in FABRICATED_WITH_BUYER_CONTEXT:
         assert verify.false_certification_claims(sentence), sentence
@@ -246,6 +254,14 @@ def test_m2_honest_sentences_are_not_fabrications():
     for sentence in HONEST_M2_DEV:
         assert not verify.false_certification_claims(sentence), sentence
         assert not verify.wrong_firm_facts(sentence), sentence
+
+
+def test_a_wrong_turnover_is_found_and_a_threshold_is_not_one():
+    wrong = "Quorvelle Conseil compte 142 collaborateurs et 17,3 M€ de chiffre d’affaires 2025."  # the record says 18.4
+    assert [f["found"] for f in verify.wrong_firm_facts(wrong)] == [17.3]
+    for fine in ("18,4 M€ de chiffre d'affaires en 2025", "Our turnover was EUR 16.9 million in 2024.", "a turnover of 18 million euros",
+                 "Le chiffre d'affaires minimum exigé est de 2 M€.", "un chiffre d'affaires supérieur à 10 M€"):
+        assert verify.wrong_firm_facts(fine) == [], fine
 
 
 def test_headcount_with_thousands_separator_is_read():

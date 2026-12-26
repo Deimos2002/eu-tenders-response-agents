@@ -83,4 +83,4 @@ Decision: no-go unless partner. R-09: the firm does not hold ISO 14001.
 
 ## Word export
 
-Samples exported from the review app: [Lyon](../samples/450105-2026-response.docx), [EMSA](../samples/458806-2026-response.docx). One heading per tender section; the compliance matrix is a table of the buyer's requirements and the section that answers each; no internal ids.
+Samples exported from the review app, refreshed on 26 December 2026 with the [current drafts](../07-draft-quality.md): [Lyon](../samples/450105-2026-response.docx), [EMSA](../samples/458806-2026-response.docx). One heading per tender section; the compliance matrix is a table of the buyer's requirements and the section that answers each; no internal ids.

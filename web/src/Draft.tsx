@@ -10,6 +10,9 @@ const CITED = /([[(]?\b(?:R-\d+|(?:REF|CV|MET|CERT)-[A-Z0-9]+|FIRM)\b[\])]?)/;
 const textOf = (node: ElementContent): string =>
   node.type === "text" ? node.value : node.type === "element" ? node.children.map(textOf).join("") : "";
 
+/** How much a block says besides ids; a line of the compliance matrix ("R-05: covered") says nothing. */
+const says = (block: HTMLElement) => block.textContent!.replace(/\[[^\]]*\]/g, "").replace(/^\s*R-\d+: \w+/, "").trim().length;
+
 const button = (text: string, id = text.match(ID)![0]): Element => ({
   type: "element",
   tagName: "button",
@@ -46,9 +49,11 @@ export function Draft({ text, selected, onSelect }: { text: string; selected: st
   useEffect(() => {
     if (!selected) return;
     const blocks = [...ref.current!.querySelectorAll<HTMLElement>(`[data-requirements~="${selected}"]`)];
-    // Drafts also list ids in summaries and matrices: the longest block is the one that answers the requirement.
-    const answer = blocks.sort((a, b) => b.textContent!.length - a.textContent!.length)[0];
+    // Drafts also list ids in summaries and matrices: the block that says the most answers the requirement.
+    let answer = blocks.sort((a, b) => says(b) - says(a))[0];
     if (!answer) return;
+    // Only ids: they tag what stands above them, usually a table.
+    while (!says(answer) && answer.tagName === "P" && answer.previousElementSibling) answer = answer.previousElementSibling as HTMLElement;
     answer.classList.add("answer");
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     answer.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });

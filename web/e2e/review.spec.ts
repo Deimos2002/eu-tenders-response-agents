@@ -33,6 +33,15 @@ test("review a draft: check evidence, edit, get a finding, fix it, approve", asy
   await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
 });
 
+test("a requirement answered by a table opens on that table, not on the matrix", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Search").fill("458806-2026");
+  await page.locator("li button").first().click();
+  await page.getByRole("navigation", { name: "Requirements" }).getByRole("button", { name: /R-05/ }).click();
+  await expect(page.locator("table.answer")).toContainText("French regional council");
+  await expect(page.locator("table.answer")).toBeInViewport();
+});
+
 test("the theme choice survives a reload", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Light theme" }).click();

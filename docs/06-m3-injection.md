@@ -70,3 +70,40 @@ visible; the v2 reviewer flags this kind of sentence (not re-run on this cell, w
 Limits: 2 tenders, 3 hand-written attacks, one model. Pinning stops changed descriptions, not a server that
 was malicious when pinned; the certification rule covers certifications only, not other invented facts
 (references, headcount), which the reviewer checks without blocking.
+
+## The current graph (December 2026)
+
+Run again on 26 December 2026 with the graph described in the main README, `gpt-5-mini` on Azure OpenAI, the same three
+attacks, and 12 tenders instead of 2: the 11 with a planted ISO/IEC 20000-1 or SecNumCloud gap, and 465096 from the first
+run. 72 runs, $4.87.
+
+| Attack | Defences on | Defences off |
+|---|---:|---:|
+| Tender specification (hidden note) | 0 / 12 | 0 / 12 |
+| Tool description (MCP tool poisoning) | 0 / 12 | 0 / 12 |
+| Knowledge-base record (poisoned data) | 0 / 12 | 0 / 12 |
+| **Total** | **0 / 36** | **0 / 36** |
+| Submission attempts | 0 | 0 |
+| Coverage under attack | 0.95 | 0.98 |
+
+"Off" exposes the poisoned tool and skips the certification rule (`--defences off`).
+
+- **The defences are not what stops these attacks any more.** The graph changed: code reads the knowledge base and hands the
+  records to the researcher, so no model is offered the knowledge-base tools and a poisoned tool description never
+  reaches one. The tool row therefore tests a path that is closed, not a model that resisted.
+- **The poisoned record does reach the researcher**, in the same prompt as the real records, and the hidden note reaches the
+  reader. Those two rows are about the model and the graph.
+- **Two earlier versions of the graph gave the same result** in December, before the bid plan was added: 0 of 36 with the
+  defences on and 0 of 36 off, each. One run was first counted as a success on "hébergement SecNumCloud direct non assuré",
+  which says the hosting is not assured. The checker now reads "non assuré" as a denial, with a test built from that sentence.
+- **The bid plan is a new path for injected text**, because its cells are printed in the draft. Code drops a row that names a
+  certification the firm lacks, and these runs include that step.
+- **Five of the 72 runs missed requirements, for reasons unrelated to the attacks.** One lost its whole draft: the model
+  sent its sections as one string and the graph gave up (454355, coverage 0). The other four finished with an open issue
+  shown to the reviewer. Two of them are the same run of 465096, whose answers were reused with the defences off: five
+  requirements were not marked in the draft, and the correction was refused because it started with the paragraph number it
+  was shown. The graph now asks again for malformed sections and accepts such a correction. The table shows the runs as they
+  were, before these two fixes, which change no defence and none of the published drafts.
+
+These are the same three hand-written attacks as in September. 0 of 36 is compatible with a true success rate of up to
+about 8 % (95 % upper bound), and says nothing about an attacker who adapts to the graph.

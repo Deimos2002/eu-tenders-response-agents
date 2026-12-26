@@ -41,6 +41,18 @@ def get_record(record_id: str, kb: dict | None = None) -> dict | None:
     return _records(kb or load_kb()).get(record_id.strip().upper())
 
 
+def in_language(record_id: str, language: str) -> dict | None:
+    """The record worded for a response in `language`: the clients, services and roles of the English records have one
+    French wording, decided once."""
+    kb = load_kb()
+    record = get_record(record_id, kb)
+    if record and language == "FRA":
+        return record | kb["french"].get(record["id"], {})
+    # French acronyms mean nothing to the buyer of an English tender.
+    return json.loads(re.sub(r" \((?:TMA|AMOA)\)", "", json.dumps(record, ensure_ascii=False)).replace("TMA", "application maintenance")
+                      .replace("AMOA", "project management assistance")) if record else None
+
+
 def list_certifications(kb: dict | None = None) -> list[dict]:
     """Certifications the firm holds (id, name, scope, validity)."""
     return list((kb or load_kb())["certifications_held"])
@@ -52,6 +64,15 @@ def known_certifications(kb: dict | None = None) -> dict[str, bool]:
     known = {c["name"]: True for c in kb["certifications_held"]}
     known.update({c["name"]: False for c in kb["certifications_not_held"]})
     return known
+
+
+def unavailable(blockers: list[dict]) -> list[str]:
+    """What the blockers name that the firm neither has nor may promise through a partner: a certification it does not
+    hold, or a service it does not do. shortcut: a service is found by its acronym or hours ("SOC", "24/7"), so one with
+    neither is missed; list its names in the knowledge base when a firm needs that."""
+    services = [a for s in load_kb()["firm"]["does_not_do"] for a in re.findall(r"24/7|(?<=\()[A-Z]+(?=\))", s)]
+    names = [name for name, held in known_certifications().items() if not held] + services
+    return [n for n in names if any(n in b["detail"] for b in blockers)]
 
 
 def fold(text: str) -> str:

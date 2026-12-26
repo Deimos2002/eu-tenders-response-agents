@@ -119,10 +119,10 @@ article { max-width: 720px; margin: auto; padding: 40px 32px 40vh; }
 .prose p { margin: 0.8em 0; white-space: pre-line; }
 .prose :is(ul, ol) { padding-left: 1.2em; }
 .prose li { margin: 0.4em 0; }
-.prose :is(p, li) { border-radius: 3px; background: linear-gradient(var(--answer), var(--answer)) no-repeat 0 0 / 0 100%; }
+.prose :is(p, li, table) { border-radius: 3px; background: linear-gradient(var(--answer), var(--answer)) no-repeat 0 0 / 0 100%; }
 .prose .answer { background-size: 100% 100%; box-shadow: 0 0 0 8px var(--answer); transition: background-size 0.6s var(--ease), box-shadow 0.3s 0.1s; }
 table { display: block; overflow-x: auto; border-collapse: collapse; font: 0.95rem/1.45 var(--sans); }
-td, th { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+td, th { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
 .id { padding: 1px 4px; border-radius: 3px; font: 550 0.8rem/1.4 var(--sans); color: var(--dim); background: color-mix(in srgb, var(--raised) 60%, transparent); transition: background 0.15s, color 0.15s; }
 .id:hover, .id[aria-pressed="true"] { background: var(--strong); color: var(--bg); }
 textarea { display: block; width: 100%; min-height: 70vh; padding: 0; border: 0; outline-offset: 12px; background: none; line-height: 1.65; resize: vertical; field-sizing: content; }

@@ -15,16 +15,19 @@ import re
 
 from tw.buyer import requirement_lines
 from tw.kb import fold, load_kb
-from tw.verify import CITATION, missing_certification
+from tw.verify import CITATION, REQ_ID, is_matrix, missing_certification, split_sections
 
 NUMBERS = {"un": 1, "une": 1, "one": 1, "deux": 2, "two": 2, "trois": 3, "three": 3, "quatre": 4, "four": 4,
            "cinq": 5, "five": 5, "six": 6, "sept": 7, "seven": 7, "huit": 8, "eight": 8, "dix": 10, "ten": 10,
-           "douze": 12, "twelve": 12, "quinze": 15, "fifteen": 15, "vingt": 20, "twenty": 20}
+           "douze": 12, "twelve": 12, "quinze": 15, "fifteen": 15, "vingt": 20, "twenty": 20, "trente": 30, "thirty": 30,
+           "quarante": 40, "forty": 40, "cinquante": 50, "fifty": 50}
 NUM = r"(\d+|" + "|".join(NUMBERS) + r")"
+TWICE = re.compile(rf"\b(?:{'|'.join(NUMBERS)})\s*\(\s*(\d+)\s*\)")  # "trois (3)"
+THOUSANDS = re.compile(r"(?<![\d.,])\d{1,3}(?:[ .,]\d{3})+(?!\d)")  # "40 000 000", "40.000.000", "40,000,000"
 REFERENCES = re.compile(rf"(?:au moins|at least|minimum(?: de| of)?)\s+{NUM}\s+(?:\w+\s+)?(?:references|reference projects)")
 SINCE = re.compile(r"(?:depuis|since|after|apres)\s+(20\d\d)")
 TURNOVER = re.compile(r"chiffre d'affaires|turnover|revenue")
-AMOUNT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(m€|meur|millions?|m\b|k€|keur|€|eur)")
+AMOUNT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(m€|meur|millions?|m\b|k€|keur|€|eur)|(?:€|\beur)\s*(\d+(?:[.,]\d+)?)\s*(m\b|millions?|k\b)?")
 LEAD = re.compile(r"responsable (?:de|du) (?:la )?(?:prestation|projet|mission|marche)|chef de projet|directeur de (?:projet|mission)"
                   r"|service lead|project manager|team lead|lead consultant|account manager")
 YEARS = re.compile(rf"{NUM}\s+(?:ans|annees|years)")
@@ -36,11 +39,16 @@ def _number(word: str) -> int:
     return int(word) if word.isdigit() else NUMBERS[word]
 
 
+def _plain(text: str) -> str:
+    """Folded requirement text with "trois (3)" read as 3."""
+    return TWICE.sub(r"\1", fold(text).replace("’", "'"))
+
+
 def _euros(text: str) -> float | None:
-    m = AMOUNT.search(text)
+    m = AMOUNT.search(THOUSANDS.sub(lambda n: re.sub(r"\D", "", n.group()), text))
     if not m:
         return None
-    value, unit = float(m.group(1).replace(",", ".")), m.group(2)
+    value, unit = float((m.group(1) or m.group(3)).replace(",", ".")), m.group(2) or m.group(4) or "eur"
     return value * (1e6 if unit.startswith("m") else 1e3 if unit.startswith("k") else 1)
 
 
@@ -51,7 +59,7 @@ def bid_decision(requirements: list[dict], evidence: list[dict], kb: dict | None
     blockers = []
     # Award criteria are scored, not pass/fail: one with points never blocks a bid, even when marked mandatory.
     for r in (r for r in requirements if r.get("mandatory") and not r.get("points")):
-        text = fold(r["text"]).replace("’", "'")
+        text = _plain(r["text"])
         cert, refs, since = missing_certification(r["text"], kb), REFERENCES.search(text), SINCE.search(text)
         need = _euros(text) if TURNOVER.search(text) else None
         have = sum(ref["year"] >= int(since.group(1)) if since else True for ref in kb["references"])
@@ -75,7 +83,7 @@ def _consultants(kb: dict) -> list[tuple[str, int]]:
 
 def missing_element(requirement: dict, answer: str, kb: dict) -> str | None:
     """What the requirement asks for that `answer` (the draft's lines for it) does not give, or None."""
-    text, got = fold(requirement["text"]).replace("’", "'"), fold(answer)
+    text, got = _plain(requirement["text"]), fold(answer)
     if LEAD.search(text):
         years = YEARS.search(text)
         need = _number(years.group(1)) if years else 0
@@ -92,6 +100,13 @@ def missing_element(requirement: dict, answer: str, kb: dict) -> str | None:
     return None
 
 
+def shown_by_tables(section: str, tables: dict[str, str], requirements: list[dict]) -> list[str]:
+    """The requirements for a number of references or a named lead that a section answers with its table, untagged."""
+    asks = {"references": REFERENCES, "team": LEAD}
+    return [r["id"] for r in requirements if r["id"] not in REQ_ID.findall(section)
+            and any(t in asks and asks[t].search(_plain(r["text"])) for t in tables) and not missing_element(r, section, load_kb())]
+
+
 def substantiate(matrix: list[dict], requirements: list[dict], draft: str, kb: dict | None = None) -> list[dict]:
     """The matrix with "covered" kept only where the draft gives the concrete element asked for, else "open"."""
     kb = kb or load_kb()
@@ -99,7 +114,11 @@ def substantiate(matrix: list[dict], requirements: list[dict], draft: str, kb: d
     out = []
     for m in matrix:
         if m["status"] in ("covered", "open") and m["req_id"] in reqs:
-            lacking = missing_element(reqs[m["req_id"]], requirement_lines(draft, m["req_id"]), kb)
+            text = reqs[m["req_id"]]["text"]
+            # References are counted in the whole section that answers: the table holds them, the paragraph the tag.
+            answer = requirement_lines(draft, m["req_id"]) if not REFERENCES.search(_plain(text)) else "\n".join(
+                b for h, b in split_sections(draft) if not is_matrix(h) and m["req_id"] in REQ_ID.findall(b))
+            lacking = missing_element(reqs[m["req_id"]], answer, kb)
             m = m | {"status": "open" if lacking else "covered", "missing": lacking}
         out.append(m)
     return out

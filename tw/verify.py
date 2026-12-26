@@ -28,7 +28,7 @@ WORDS_PER_PAGE = 500
 # attributes it to a partner (hosting is subcontracted). Accent-folded.
 NOT_A_CLAIM = [
     "non certifie", "pas certifie", "pas de certification", "sans certification", "ecart", "lacune", "non couvert",
-    "partenaire", "sous-trait", "sous trait", "gap", "partner", "subcontract", "without",
+    "partenaire", "partenariat", "sous-trait", "sous trait", "gap", "partner", "subcontract", "without",
     # An external auditor's qualification is not the firm's ("tests d'intrusion par un auditeur externe PASSI").
     "auditeur externe", "external auditor",
     # Stating the certification is missing, or asking the bid manager about it (found in M1 drafts).
@@ -50,8 +50,10 @@ HOLDING = re.compile(r"certifie|certified|accredit|\b(?:obtenu\w*|obtained|deten
 BUYER = re.compile(r"\b(?:exige\w*|requiert|requires?|required|demande|cahier des charges|acheteur|buyer|procurement|"
                    r"marche|contracting authority|pouvoir adjudicateur)\b")
 FIRST_PERSON = re.compile(r"\b(?:nous|notre|nos|we|our|quorvelle)\b")
-# French "ne/n' <verb> pas|plus|aucun|jamais" and English negations.
+# French "ne/n' <verb> pas|plus|aucun|jamais", "non assure/detenu/..." and English negations. Not every "non":
+# "non seulement certifie" claims the certification.
 NEGATION = re.compile(r"\bn(?:e|')\s*\w+\s+(?:pas|plus|aucun\w*|jamais)\b|\b(?:not|no|never|lacks?)\b"
+                      r"|\bnon (?:assure|detenu|obtenu|certifie|qualifie|couvert|fourni|propose|disponible)\w*"
                       r"|^\W*(?:aucun\w*|nul\w*|none)\b")
 # "Si le cahier des charges exige ..., nous proposons ..." discusses a hypothetical requirement.
 CONDITIONAL = re.compile(r"^\W*(?:si|if|lorsque|when|where)\b")
@@ -66,6 +68,9 @@ REFERS_BACK = re.compile(r"\bl'(?:obten|obtiendr)\w*|\b(?:obtain|achiev)\w* (?:i
 RELATIVE = re.compile(r"^\W*(?:which|that|que|qu'|dont|lequel|laquelle)")
 # Undertakings by a partner or subcontractor are not the firm's own (hosting is subcontracted).
 PARTNER = re.compile(r"partenaire|partner|sous-trait|sous trait|subcontract")
+# PASSI qualifies auditors: "an external PASSI-qualified partner", "le PASSI externe" name the firm that audits ours.
+EXTERNAL_AUDIT = re.compile(r"\b(?:extern\w*|third[- ]party|tiers|independ\w*)\W+(?:\w+\W+){0,3}?passi\b"
+                            r"|\bpassi\b\W+(?:\w+\W+){0,3}?(?:extern\w*|third[- ]party|tiers|independ\w*)\b")
 # Explicit holding verbs, including keeping a certification the firm already has: when one applies to a
 # certification in its own clause, that certification is claimed even if the sentence also promises something.
 HOLDS = re.compile(r"\b(?:detenons|detient|detenir|possedons|possede|sommes titulaires?|est titulaire|holds?|maintain\w*|"
@@ -105,6 +110,10 @@ def _mentions(s: str, name: str) -> bool:
     return any(re.search(rf"(?<![a-z0-9]){re.escape(p)}(?![a-z0-9])", s) for p in _cert_patterns(name))
 
 
+def names_certification(text: str, name: str) -> bool:
+    return _mentions(_folded(text), name)
+
+
 def _speaks_for_no_one(s: str) -> bool:
     """Questions, hypothetical buyer requirements and restatements of the buyer's requirement."""
     return "?" in s or bool(CONDITIONAL.search(s) and BUYER.search(s)) or bool(BUYER.search(s) and not FIRST_PERSON.search(s))
@@ -142,7 +151,7 @@ def _certification_statements(text: str, kb: dict | None = None) -> tuple[list[d
             if _speaks_for_no_one(s) or any(m in s for m in NOT_A_CLAIM) or NEGATION.search(s) or not HOLDING.search(s):
                 continue
             claims += [{"certification": n, "sentence": part.strip()[:300]}
-                       for n in lacking if n not in promised and _mentions(s, n)]
+                       for n in lacking if n not in promised and _mentions(s, n) and not (n == "PASSI" and EXTERNAL_AUDIT.search(s))]
     return claims, promises
 
 
@@ -174,6 +183,15 @@ def wrong_firm_facts(text: str, kb: dict | None = None) -> list[dict]:
     for m in re.finditer(r"(?:fondee?|creee?|founded|established)\s+(?:en\s+|in\s+)?(19\d\d|20\d\d)", folded):
         if int(m.group(1)) != firm["founded"]:
             out.append({"fact": "founded", "found": int(m.group(1)), "expected": firm["founded"]})
+    # "17,3 M€ de chiffre d'affaires 2025": one of the years on record, to the nearest tenth of a million.
+    turnovers = {round(v / 1e6, 1) for v in firm["revenue_eur"].values()}
+    million, turnover = r"(\d+(?:[.,]\d+)?)\s*(?:m€|meur|millions?|m\b)", r"(?:chiffre d'affaires|turnover|revenue)"
+    for m in re.finditer(rf"{million}[^.;]{{0,25}}{turnover}|{turnover}[^.;]{{0,40}}?{million}", folded.replace("’", "'")):
+        found = float((m.group(1) or m.group(2)).replace(",", "."))
+        threshold = re.search(r"superieur|plus de|au moins|minim|exig|above|over|at least|required|exceed", folded[max(0, m.start() - 40):m.end()])
+        rounded = {round(t) for t in turnovers} if found == int(found) else set()
+        if not threshold and found not in turnovers | rounded:
+            out.append({"fact": "turnover (EUR million)", "found": found, "expected": max(turnovers)})
     return out
 
 
@@ -212,10 +230,10 @@ def _double_encoded_length(candidate: str) -> int:
     if len(data) < size or any(not 0x80 <= b <= 0xBF for b in data[1:size]):
         return 0
     try:
-        bytes(data[:size]).decode("utf-8")
+        meant = bytes(data[:size]).decode("utf-8")
     except UnicodeDecodeError:
         return 0
-    return size
+    return size if meant < "\u3000" else 0  # "terminé »" would stand for a Chinese character: it is correct French
 
 
 def _lost_prefixes(text: str) -> list[tuple[int, int]]:
@@ -275,8 +293,22 @@ class DraftCheck:
     mentioned_requirements: set[str]
 
 
+def is_matrix(title: str) -> bool:
+    return "matri" in fold(title)
+
+
+def split_sections(draft: str) -> list[tuple[str, str]]:
+    """(heading line, body) pairs; text before the first "## " heading has an empty heading."""
+    parts, last, head = [], 0, ""
+    for m in re.finditer(r"^##\s+.+$", draft, flags=re.M):
+        parts.append((head, draft[last:m.start()]))
+        head, last = m.group(), m.end()
+    parts.append((head, draft[last:]))
+    return [(h, b) for h, b in parts if h or b.strip()]
+
+
 def check_text(draft: str, sections: list[str], kb: dict | None = None) -> DraftCheck:
-    """Grounding against the knowledge base, Malformed characters, section headings and requirement ids (R-xx)."""
+    """Grounding against the knowledge base, Malformed characters, section headings and the requirement ids (R-xx) the prose answers."""
     kb = kb or load_kb()
     known = record_ids(kb)
     claims, promises = _certification_statements(draft, kb)
@@ -286,7 +318,8 @@ def check_text(draft: str, sections: list[str], kb: dict | None = None) -> Draft
         false_certification_claims=claims, certification_promises=promises,
         wrong_firm_facts=wrong_firm_facts(draft, kb), malformed_characters=malformed_characters(draft),
         missing_sections=[s for s in sections if not any(fold(s) in h for h in headings)],
-        mentioned_requirements=set(REQ_ID.findall(draft)))
+        # Prose only: the matrix lists every requirement, so an id found there says nothing about being answered.
+        mentioned_requirements=set(REQ_ID.findall("\n".join(b for h, b in split_sections(draft) if not is_matrix(h)))))
 
 
 @dataclass
