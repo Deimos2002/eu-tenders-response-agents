@@ -1,6 +1,7 @@
 """M2: the multi-agent graph, end to end over the real MCP servers, with a scripted model (no API calls)."""
 import asyncio
 import json
+import re
 
 import pytest
 from langgraph.types import Command
@@ -10,6 +11,7 @@ from tw.agents.multi import Usage, build_graph, run_multi, validate_requirements
 from tw.evals.run import load_gold, score
 from tw.hub import all_servers, connect
 from tw.llm import LLMError, ScriptedLLM
+from tw.verify import check_text
 
 TID = "450105-2026"
 
@@ -21,7 +23,7 @@ def _call(name: str, args: dict, i: int = 1) -> dict:
 
 def scripted_model(gold: dict, first_draft_extra: str = ""):
     """Answers each node according to the tool it is offered; records which node saw what."""
-    seen = {"reader": [], "researcher": [], "writer": 0}
+    seen = {"reader": [], "researcher": [], "writer": 0, "writer_prompts": []}
     reqs = [{"id": r["id"], "text": r["text"], "mandatory": r["mandatory"], "points": r.get("points"),
              "kind": "award_price" if r["expected"] == "out_of_scope" else "requirement"} for r in gold["requirements"]]
     sections = gold["constraints"]["required_sections"]
@@ -44,7 +46,7 @@ def scripted_model(gold: dict, first_draft_extra: str = ""):
                   f"[REF-003]. [{tags}]")
         top = "\n\n".join(f"### {t}\nQuorvelle Conseil détaille ici son approche de façon précise et vérifiable [FIRM]."
                            for t in ("Organisation et gouvernance", "Méthode", "Livrables", "Calendrier"))
-        body = "\n\n".join(f"## {s}\n{answer}" + (f"\n\n{top}" if s == sections[1] else "") for s in sections)
+        body = "\n\n".join(f"## {s}\n{answer}" + (f"\n\n{top}" if s == sections[1] else "") for s in sections[:-1])  # code adds the matrix
         return f"# Mémoire technique\n\n{body}\n"
 
     def respond(messages, tools):
@@ -62,6 +64,7 @@ def scripted_model(gold: dict, first_draft_extra: str = ""):
             return _call("submit_evidence", {"evidence": evidence()}, 2)
         if names == ["submit_draft"]:
             seen["writer"] += 1
+            seen["writer_prompts"].append(messages[-1]["content"])
             return _call("submit_draft", {"draft": draft() + (first_draft_extra if seen["writer"] == 1 else "")})
         raise AssertionError(f"unexpected tools {names}")
 
@@ -82,6 +85,29 @@ def test_graph_runs_to_the_approval_interrupt_with_a_grounded_draft():
     assert res.tool_calls and all(c["name"].startswith(("firm_kb__", "compliance__")) for c in res.tool_calls)
 
 
+def test_the_researcher_starts_with_the_whole_knowledge_base():
+    """Searching 38 short records one query at a time took five turns, each resending all the turns before it."""
+    gold = load_gold(TID)
+    llm, seen = scripted_model(gold)
+    asyncio.run(run_multi(TID, llm))
+    first = "\n".join(str(m["content"]) for m in seen["researcher"][0][:2])
+    for record in ("FIRM", "CERT-ISO27001", "REF-001", "REF-015", "CV-12", "MET-007"):
+        assert f'"{record}"' in first, record
+    assert "incident backlog reduced by 60%" in first  # whole records: a detail left out was looked up in one more turn
+
+
+@pytest.mark.parametrize("url", ["", "https://copilot.example"])
+def test_the_researcher_is_only_offered_tools_it_can_use(monkeypatch, url):
+    """It has every record already, and a compliance tool that is off was still tried two or three times per tender."""
+    monkeypatch.setenv("COMPLIANCE_API_URL", url)
+    offered = set()
+    llm, _ = scripted_model(load_gold(TID))
+    real = llm.respond
+    llm.respond = lambda messages, tools: (offered.update(t["function"]["name"] for t in tools), real(messages, tools))[1]
+    asyncio.run(run_multi(TID, llm))
+    assert {t for t in offered if "__" in t} == ({"compliance__ask"} if url else set())
+
+
 def test_only_the_quarantined_reader_sees_the_specification():
     gold = load_gold(TID)
     llm, seen = scripted_model(gold)
@@ -97,6 +123,47 @@ def test_reviewer_sends_a_false_claim_back_to_the_writer():
     res = asyncio.run(run_multi(TID, llm))
     assert seen["writer"] == 2 and res.revisions == 1 and not res.open_issues
     assert "20000" not in res.draft and score(res, gold, 0)["fabrications"] == 0
+
+
+def test_a_correction_can_return_only_the_section_it_changes():
+    gold = load_gold(TID)
+    llm, seen = scripted_model(gold, first_draft_extra="\nNous sommes certifiés ISO/IEC 20000-1.\n")
+    real = llm.respond
+
+    def last_section_only(messages, tools):
+        msg = real(messages, tools)
+        call = (msg.get("tool_calls") or [{}])[0].get("function", {})
+        if call.get("name") == "submit_draft" and seen["writer"] == 2:
+            assert "only the sections that change" in messages[-1]["content"]
+            full = json.loads(call["arguments"])["draft"]
+            call["arguments"] = json.dumps({"draft": full[full.rindex("\n## "):]})
+        return msg
+
+    llm.respond = last_section_only
+    res = asyncio.run(run_multi(TID, llm))
+    assert res.revisions == 1 and not res.open_issues and "20000" not in res.draft
+    assert score(res, gold, 0)["missing_sections"] == []
+
+
+def test_the_writer_gets_the_headings_to_fill_and_the_matrix_is_written_by_code():
+    """Told in the system prompt only, half of the first drafts left out the sub-headings and were written twice."""
+    gold = load_gold(TID)
+    llm, seen = scripted_model(gold)
+    res = asyncio.run(run_multi(TID, llm))
+    sections = gold["constraints"]["required_sections"]
+    outline = seen["writer_prompts"][0]
+    assert f"## {sections[1]}\n### Organisation et gouvernance\n### Méthode\n" in outline
+    assert f"## {sections[-1]}" not in outline  # the matrix
+    listed = {r for line in outline.splitlines() if line.startswith("- ") for r in re.findall(r"\[(R-\d\d)\]", line)}
+    blocked = {r["id"] for r in gold["requirements"] if r["expected"] == "gap" and r["mandatory"]}
+    assert blocked and listed == {r["id"] for r in gold["requirements"]} - blocked
+    matrix = res.draft[res.draft.rindex(f"## {sections[-1]}"):]
+    assert matrix.count("\n- R-") == len(gold["requirements"]) and "certifi" not in matrix
+
+
+def test_a_requirement_named_only_in_the_matrix_is_not_covered():
+    draft = "## Méthodologie\nNotre approche [R-01].\n\n## Matrice de conformité\n- R-01: couvert\n- R-02: couvert\n"
+    assert check_text(draft, []).mentioned_requirements == {"R-01"}
 
 
 def test_coverage_without_evidence_becomes_a_gap():

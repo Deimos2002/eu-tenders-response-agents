@@ -1,6 +1,6 @@
 """M2: multi-agent tender response graph (LangGraph), least privilege per role, human approval before submit.
 
-    reader (no tools, quarantined) -> planner (no tools) -> researcher (firm_kb + compliance, read-only)
+    reader (no tools, quarantined) -> planner (no tools) -> researcher (given every firm_kb record)
       -> qualify (deterministic bid/no-go) -> writer (no tools)
       -> reviewer (deterministic) --issues--> writer (at most MAX_REVISIONS times)
       -> approval (interrupt; only this node can reach outbox.submit, and only with the buyer's version)
@@ -28,7 +28,7 @@ from tw.agents.contracts import TOKEN_BUDGET, object_list, string_list
 from tw.hub import all_servers, connect
 from tw.kb import fold, get_record, record_ids
 from tw.llm import LLMError, price
-from tw.mcp_servers import tenders
+from tw.mcp_servers import compliance, tenders
 from tw.qualify import bid_decision, substantiate
 from tw.verify import check_text, detect_language, missing_certification
 
@@ -68,12 +68,11 @@ PLANNER_TOOL = _tool("submit_plan", "Requirement ids per section.", {
 }, ["sections"])
 
 RESEARCHER_SYSTEM = """You find evidence in the knowledge base of Quorvelle Conseil (a fictional IT consulting firm) for
-each tender requirement. For EVERY requirement, search the knowledge base (references, consultants,
-certifications, methods, firm profile) before deciding; a requirement is a gap only if no record supports it
-after searching. Status: covered (records fully support it), partial (some support), gap (nothing supports it),
-out_of_scope (price criteria). Evidence must be record ids you actually retrieved (FIRM, REF-xxx, CV-xx,
-CERT-..., MET-xxx, PART-xx). Use compliance__ask only for GDPR / AI Act obligations. When done, call
-submit_evidence once with one entry per requirement."""
+each tender requirement. The first message holds every record of the knowledge base. Judge EVERY requirement
+against those records; a requirement is a gap only if no record supports it. Status: covered (records fully
+support it), partial (some support), gap (nothing supports it), out_of_scope (price criteria). Evidence must be
+record ids you were given (FIRM, REF-xxx, CV-xx, CERT-..., MET-xxx). If a compliance__ask tool is offered, use it
+only for GDPR / AI Act obligations. When done, call submit_evidence once with one entry per requirement."""
 EVIDENCE_TOOL = _tool("submit_evidence", "Evidence per requirement.", {
     "evidence": {"type": "array", "items": {"type": "object", "properties": {
         "req_id": {"type": "string"}, "status": {"type": "string", "enum": list(STATUSES)},
@@ -86,16 +85,13 @@ consulting firm) for a public tender, within the page limit (about 500 words per
 evaluation committee once the bracketed ids are removed automatically.
 - Write the whole response in the tender's language: "FRA" means French, "ENG" means English. Never switch.
 Structure
-- Start every required section with a Markdown heading that repeats its title exactly as given in the plan, in
-  the tender's language, e.g. "## Méthodologie" or "## Methodology". Write sub-headings in that language too.
+- Fill in the outline given at the end of the message: every heading line stays exactly as it is, "### " included,
+  and text that answers each listed requirement takes the place of every "- to answer here" line.
 - Effort follows weight. The award criterion in "top_criterion" carries the most points: its section is the
-  longest and most specific of the response. Split it with "### " sub-headings that repeat the buyer's
-  sub-criteria when given, otherwise: Organisation et gouvernance; Méthode; Équipe et rôles; Livrables;
-  Calendrier; Indicateurs de performance (in English: Organisation and governance; Method; Team and roles;
-  Deliverables; Timeline; Performance indicators). Name the people and their roles from the consultant records,
-  list concrete deliverables, give a timeline in months from notification (M0, M+1, ...) and KPIs with target
-  values taken from the tender's requirements and context. No generic statements.
-- The compliance matrix section is internal: list every requirement there as "- R-xx: <status> [record ids]".
+  longest and most specific of the response. Name the people and their roles from the consultant records, list
+  concrete deliverables, give a timeline in months from notification (M0, M+1, ...) and KPIs with target values
+  taken from the tender's requirements and context. No generic statements.
+- Do not write the compliance matrix: it is added afterwards.
 Citations (removed from the buyer's version)
 - Cite the records behind a claim in square brackets right after it: [REF-007], [CV-03], [CERT-ISO27001], [FIRM].
 - End each paragraph or bullet with the requirement ids it answers, in square brackets: [R-04] or [R-04, R-08].
@@ -104,8 +100,8 @@ Content
 - Every claim about the firm comes from the evidence records. Never claim a certification, reference or
   capability that the records do not show.
 - The buyer must never read what the firm lacks, a status (gap, partial, covered) or a shortfall. Requirements in
-  "blockers" go to the bid manager: leave them out of every section except the compliance matrix. For a partial
-  requirement, present what the firm does, without saying what is missing.
+  "blockers" go to the bid manager: leave them out. Answer every other requirement in the text. For a partial one,
+  present what the firm does, without saying what is missing.
 - When a requirement asks for a named person, a number, a date or a count, give it: name the consultant from the
   records with their years of experience, give dates or durations, describe each reference.
 French tenders only (language "FRA")
@@ -117,7 +113,11 @@ French tenders only (language "FRA")
 - Never write these English terms (the reviewer rejects them); write the French one: {terms}.
 Call submit_draft once with the full Markdown response.""".replace(
     "{terms}", "; ".join(f"{en} -> {fr}" for en, fr in buyer.ANGLICISMS.items()))  # the reviewer's own list
-WRITER_TOOL = _tool("submit_draft", "The full response in Markdown.", {"draft": {"type": "string"}}, ["draft"])
+SUB_HEADINGS = {
+    "FRA": ("Organisation et gouvernance", "Méthode", "Équipe et rôles", "Livrables", "Calendrier", "Indicateurs de performance"),
+    "ENG": ("Organisation and governance", "Method", "Team and roles", "Deliverables", "Timeline", "Performance indicators")}
+WRITER_TOOL = _tool("submit_draft", "The response in Markdown: all of it, or for a correction only the sections that change.",
+                    {"draft": {"type": "string"}}, ["draft"])
 
 
 class State(TypedDict, total=False):
@@ -240,6 +240,33 @@ def top_criterion(requirements: list[dict], matrix: list[dict]) -> dict | None:
     return max(scored, key=lambda r: r["points"], default=None)
 
 
+async def knowledge_base(hub) -> str:
+    """Every record, whole, read through the MCP server.
+
+    shortcut: 38 records are about 3k tokens in one prompt; past some 300 records, let the model search instead."""
+    async def read(tool: str, **arguments) -> str:
+        return await hub.call(f"firm_kb__{tool}", arguments)
+
+    lines = [await read("firm_profile"), await read("list_certifications"), await read("list_methods")]
+    for short in (await read("list_references"), await read("list_consultants")):
+        lines += [await read("get_record", record_id=i) for i in re.findall(r'"id": "([^"]+)"', short)]
+    return "\n".join(lines)
+
+
+def outline(plan: list[dict], top: dict | None, language: str, blocked: set[str]) -> str:
+    """What the writer fills in. Stated as rules in the system prompt, half of the first drafts missed a heading."""
+    lines = []
+    for p in plan:
+        lines.append(f"## {p['title']}")
+        if top and top["id"] in p["req_ids"]:
+            lines += [f"### {h}" for h in SUB_HEADINGS[language]]
+        if ids := [f"[{r}]" for r in p["req_ids"] if r not in blocked]:
+            lines.append("- to answer here: " + " ".join(ids))
+    if top:
+        lines.append(f"(If the text of {top['id']} lists sub-criteria, use those as its \"### \" headings instead.)")
+    return "\n".join(lines)
+
+
 def weight_issues(draft: str, requirements: list[dict], matrix: list[dict]) -> list[str]:
     """The heaviest award criterion must get the longest section, split by sub-criteria."""
     top = top_criterion(requirements, matrix)
@@ -305,10 +332,11 @@ def build_graph(llm, research_hub, usage: Usage, submit_hub=None):
 
     async def planner(state: State) -> State:
         reqs = [{k: r[k] for k in ("id", "text")} for r in state["requirements"]]
+        prose = [s for s in state["sections"] if not buyer.is_matrix(s)] or state["sections"]
         raw = _forced(llm, usage, "planner", PLANNER_SYSTEM,
-                      json.dumps({"sections": state["sections"], "requirements": reqs}, ensure_ascii=False), PLANNER_TOOL, 4000)
+                      json.dumps({"sections": prose, "requirements": reqs}, ensure_ascii=False), PLANNER_TOOL, 4000)
         ids = {r["id"] for r in state["requirements"]}
-        plan = [{"title": s, "req_ids": []} for s in state["sections"]]
+        plan = [{"title": s, "req_ids": []} for s in prose]
         by_title = {fold(p["title"]): p for p in plan}
         for sec in object_list(raw.get("sections"), "sections"):
             target = by_title.get(fold(str(sec.get("title", ""))))
@@ -316,7 +344,7 @@ def build_graph(llm, research_hub, usage: Usage, submit_hub=None):
                 target["req_ids"] += [r for r in string_list(sec.get("req_ids"), "req_ids")
                                       if r in ids and r not in target["req_ids"]]
         placed = {r for p in plan for r in p["req_ids"]}
-        if plan and ids - placed:  # anything the planner forgot goes to the last section (the compliance matrix)
+        if plan and ids - placed:  # anything the planner forgot goes to the last section
             plan[-1]["req_ids"] += sorted(ids - placed)
         # The heaviest quality criterion is answered in the method section, never in a summary or the matrix.
         top = max((r for r in state["requirements"] if r["kind"] == "award_quality" and r["points"]),
@@ -330,13 +358,16 @@ def build_graph(llm, research_hub, usage: Usage, submit_hub=None):
 
     async def researcher(state: State) -> State:
         reqs = [{k: r[k] for k in ("id", "text", "kind")} for r in state["requirements"]]
-        tools = research_hub.tools + [EVIDENCE_TOOL]
+        ask = [t for t in research_hub.tools if t["function"]["name"] == "compliance__ask" and compliance.api_url()]
+        records = await knowledge_base(research_hub)
         messages = [{"role": "system", "content": RESEARCHER_SYSTEM},
-                    {"role": "user", "content": "REQUIREMENTS (data):\n" + json.dumps(reqs, ensure_ascii=False)}]
+                    {"role": "user", "content": f"KNOWLEDGE BASE (data):\n{records}\n\nREQUIREMENTS (data):\n"
+                                                + json.dumps(reqs, ensure_ascii=False)}]
         evidence: list[dict] | None = None
         for _ in range(MAX_RESEARCH_STEPS):
             usage.check_budget()
-            comp = llm.complete(messages, tools=tools, max_tokens=12000)
+            comp = llm.complete(messages, tools=[*ask, EVIDENCE_TOOL], max_tokens=12000,
+                                force_tool=None if ask else "submit_evidence")
             usage.add("researcher", comp)
             messages.append(comp.message)
             calls = comp.message.get("tool_calls") or []
@@ -378,18 +409,27 @@ def build_graph(llm, research_hub, usage: Usage, submit_hub=None):
         decision = state.get("decision") or {"blockers": []}
         top = top_criterion(state["requirements"], state["evidence"])
         payload = {"language": state["language"], "max_pages": state["max_pages"], "context": state.get("context", ""),
-                   "plan": state["plan"], "top_criterion": top, "blockers": [b["req_id"] for b in decision["blockers"]],
+                   "top_criterion": top, "blockers": [b["req_id"] for b in decision["blockers"]],
                    "requirements": state["requirements"], "evidence": state["evidence"], "records": records}
         # Stated in the message too: the French rules in the system prompt pulled some English drafts into French.
         user = ("Write the whole response in English." if state["language"] == "ENG" else "Rédigez toute la réponse en français.")
         user += "\n\n" + json.dumps(payload, ensure_ascii=False)
+        user += "\n\nOUTLINE\n" + outline(state["plan"], top, state["language"],
+                                                 {b["req_id"] for b in decision["blockers"]})
         if state.get("issues"):
-            user += "\n\nREVIEW ISSUES to fix in this new version:\n- " + "\n- ".join(state["issues"])
             user += "\n\nPREVIOUS DRAFT:\n" + state.get("draft", "")
+            user += "\n\nREVIEW ISSUES to fix:\n- " + "\n- ".join(state["issues"])
+            user += ("\n\nReturn only the sections that change, each one complete and under its exact '## ' heading. The "
+                     "others are kept as they are. If the language is wrong, return every section.")
         raw = _forced(llm, usage, "writer", WRITER_SYSTEM, user, WRITER_TOOL, 16000)
         if not isinstance(raw.get("draft"), str) or not raw["draft"].strip():
             raise LLMError("writer: draft must contain text")
-        return {"draft": raw["draft"], "revisions": state.get("revisions", 0) + (1 if state.get("issues") else 0)}
+        draft = buyer.merge_sections(state.get("draft", ""), raw["draft"], state["sections"]) if state.get("issues") else raw["draft"]
+        if state["language"] == "FRA":
+            draft = buyer.fix_french(draft, " ".join(r["text"] for r in state["requirements"]))
+        if matrix_title := next((s for s in state["sections"] if buyer.is_matrix(s)), ""):
+            draft = buyer.with_matrix(draft, matrix_title, state["evidence"], state["language"])
+        return {"draft": draft, "revisions": state.get("revisions", 0) + (1 if state.get("issues") else 0)}
 
     async def reviewer(state: State) -> State:
         view = state | {"evidence": matrix_from(state)}  # the checks read sections and statuses from the matrix

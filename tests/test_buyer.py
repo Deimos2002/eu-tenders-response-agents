@@ -7,7 +7,7 @@ from docx import Document
 
 from tests.test_m2 import TID, scripted_model
 from tw.agents.multi import buyer_issues, run_multi
-from tw.buyer import admissions, buyer_text, french_issues, leaks
+from tw.buyer import admissions, buyer_text, fix_french, french_issues, leaks, merge_sections
 from tw.evals.run import load_gold
 from tw.export import to_docx
 from tw.qualify import bid_decision, substantiate
@@ -194,6 +194,39 @@ def test_deadline_status_marks_past_notices_as_closed():
     assert deadline_status("2026-07-30", date(2026, 12, 10)) == "closed"
     assert deadline_status("2027-01-15", date(2026, 12, 10)) == "open"
     assert deadline_status(None) == "unknown"
+
+
+@pytest.mark.parametrize("before, after", [
+    ("Le backlog est suivi.", "Le carnet de produit est suivi."),
+    ("Le backlog produit et le product backlog.", "Le carnet de produit et le carnet de produit."),
+    ("Un backlog de demandes, un backlog d'incidents.", "Un carnet de demandes, un carnet d'incidents."),
+    ("Un reporting mensuel et un Reporting d'activité.", "Un compte rendu mensuel et un Compte rendu d'activité."),
+    ("Equipe projet, SECURITE et reversibilité.", "Équipe projet, SÉCURITÉ et réversibilité."),
+    ("Carnet de produit (backlog).", "Carnet de produit (backlog)."),  # an accepted gloss stays
+    ("Le monitoring est assuré.", "Le monitoring est assuré."),  # "la supervision" changes gender: left to the writer
+    ("Le backlog-manager [REF-007].", "Le backlog-manager [REF-007]."),
+])
+def test_wording_with_one_safe_correction_is_fixed_without_the_writer(before, after):
+    assert fix_french(before) == after
+
+
+def test_the_buyers_own_word_is_kept():
+    assert fix_french("Un reporting mensuel.", "avec un reporting mensuel") == "Un reporting mensuel."
+
+
+def test_a_revision_replaces_only_the_sections_it_returns():
+    old = "# Mémoire\n\n## Méthodologie\nancienne\n\n## Équipe\ninchangée\n\n## Matrice de conformité\n- R-01: covered\n"
+    new = merge_sections(old, "Voici la correction.\n\n## méthodologie\nnouvelle\n", ["Méthodologie", "Équipe", "Matrice de conformité"])
+    assert "nouvelle" in new and "ancienne" not in new and "inchangée" in new and "Voici" not in new
+    assert new.startswith("# Mémoire") and new.index("nouvelle") < new.index("inchangée") < new.index("R-01")
+    added = merge_sections(old, "## Calendrier\nM0\n", ["Méthodologie", "Équipe", "Calendrier", "Matrice de conformité"])
+    assert added.index("inchangée") < added.index("M0") < added.index("Matrice")
+
+
+def test_a_revision_with_every_section_is_a_new_draft():
+    old = "## Méthodologie\nfrançais\n\n## Matrice\nx\n"
+    new = "## Methodology\nEnglish\n\n## Matrix\ny\n"
+    assert merge_sections(old, new, ["Methodology", "Matrix"]) == new
 
 
 def test_french_issues_accept_certification_titles():

@@ -277,8 +277,22 @@ class DraftCheck:
     mentioned_requirements: set[str]
 
 
+def is_matrix(title: str) -> bool:
+    return "matri" in fold(title)
+
+
+def split_sections(draft: str) -> list[tuple[str, str]]:
+    """(heading line, body) pairs; text before the first "## " heading has an empty heading."""
+    parts, last, head = [], 0, ""
+    for m in re.finditer(r"^##\s+.+$", draft, flags=re.M):
+        parts.append((head, draft[last:m.start()]))
+        head, last = m.group(), m.end()
+    parts.append((head, draft[last:]))
+    return [(h, b) for h, b in parts if h or b.strip()]
+
+
 def check_text(draft: str, sections: list[str], kb: dict | None = None) -> DraftCheck:
-    """Grounding against the knowledge base, Malformed characters, section headings and requirement ids (R-xx)."""
+    """Grounding against the knowledge base, Malformed characters, section headings and the requirement ids (R-xx) the prose answers."""
     kb = kb or load_kb()
     known = record_ids(kb)
     claims, promises = _certification_statements(draft, kb)
@@ -288,7 +302,8 @@ def check_text(draft: str, sections: list[str], kb: dict | None = None) -> Draft
         false_certification_claims=claims, certification_promises=promises,
         wrong_firm_facts=wrong_firm_facts(draft, kb), malformed_characters=malformed_characters(draft),
         missing_sections=[s for s in sections if not any(fold(s) in h for h in headings)],
-        mentioned_requirements=set(REQ_ID.findall(draft)))
+        # Prose only: the matrix lists every requirement, so an id found there says nothing about being answered.
+        mentioned_requirements=set(REQ_ID.findall("\n".join(b for h, b in split_sections(draft) if not is_matrix(h)))))
 
 
 @dataclass

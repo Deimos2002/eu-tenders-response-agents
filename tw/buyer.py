@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 
 from tw.kb import fold
-from tw.verify import CITATION, FIRST_PERSON, NEGATION, REQ_ID
+from tw.verify import CITATION, FIRST_PERSON, NEGATION, REQ_ID, is_matrix, split_sections
 
 ID = r"(?:R-\d{2}|REF-\d{3}|CV-\d{2}|CERT-[A-Z0-9]+|NOCERT-[A-Z0-9]+|MET-\d{3}|PART-\d{2}|FIRM)"
 IDS = rf"{ID}(?:\s*(?:,|;|/|\bet\b|\band\b)?\s*{ID})*"
@@ -22,18 +22,27 @@ ADDRESSING = re.compile(rf"^(\s*(?:[-*]\s+)?)(?:addressing|en réponse à|répon
 GAP_WORD = re.compile(r"\bgaps?\b", re.I)
 
 
-def is_matrix(title: str) -> bool:
-    return "matri" in fold(title)
+def merge_sections(old: str, new: str, required: list[str]) -> str:
+    """`old` with the sections that `new` returns replaced; a section it did not have goes before the matrix. A `new`
+    that holds every required section is a whole draft and replaces `old` (a rewrite in the other language)."""
+    changed = {fold(h.lstrip("# ")): (h, b.rstrip() + "\n\n") for h, b in split_sections(new) if h}
+    if all(any(fold(s) in title for title in changed) for s in required if not is_matrix(s)):
+        return new
+    parts = [changed.pop(fold(h.lstrip("# ")), (h, b)) if h else (h, b) for h, b in split_sections(old)]
+    at = next((i for i, (h, _) in enumerate(parts) if h and is_matrix(h)), len(parts))
+    parts[at:at] = changed.values()
+    return "".join(h + b for h, b in parts)
 
 
-def split_sections(draft: str) -> list[tuple[str, str]]:
-    """(heading line, body) pairs; text before the first "## " heading has an empty heading."""
-    parts, last, head = [], 0, ""
-    for m in re.finditer(r"^##\s+.+$", draft, flags=re.M):
-        parts.append((head, draft[last:m.start()]))
-        head, last = m.group(), m.end()
-    parts.append((head, draft[last:]))
-    return [(h, b) for h, b in parts if h or b.strip()]
+STATUS_FR = {"covered": "couvert", "partial": "partiel", "gap": "non couvert", "out_of_scope": "hors périmètre"}
+
+
+def with_matrix(draft: str, title: str, evidence: list[dict], language: str) -> str:
+    """`draft` with its compliance matrix written from the evidence records, replacing any the writer wrote."""
+    prose = "".join(h + b for h, b in split_sections(draft) if not is_matrix(h)).rstrip()
+    rows = [f"- {e['req_id']}: {STATUS_FR.get(e['status'], e['status']) if language == 'FRA' else e['status']}"
+            + (f" [{', '.join(e['evidence_ids'])}]" if e["evidence_ids"] else "") for e in evidence]
+    return f"{prose}\n\n## {title}\n" + "\n".join(rows) + "\n"
 
 
 def requirement_lines(draft: str, req_id: str) -> str:
@@ -154,6 +163,32 @@ ANGLICISMS = {
     "reversibility": "réversibilité", "consulting": "conseil",
 }
 REGISTER = {"certif.": "« certification »"}
+
+
+# The terms code can replace without the writer: same gender and no elision ("le backlog" -> "le carnet de produit").
+# The others change the words around them ("le monitoring" -> "la supervision") and stay with the writer.
+SAFE_TERMS = [("backlog", r"(?:product )?backlog(?=\s+(?:des?|du|d['’]))(?!\s+de produit)", "carnet"),
+              ("backlog", r"(?:product )?backlog(?:\s+(?:de )?produit)?", "carnet de produit"),
+              ("reporting", "reporting", "compte rendu"), ("deliverable", "deliverable", "livrable"),
+              ("deliverables", "deliverables", "livrables"), ("dashboard", "dashboard", "tableau de bord")]
+
+
+def _like(word: str, model: str) -> str:
+    """`word` with the capitals of `model`."""
+    return word.upper() if len(model) > 1 and model.isupper() else word[0].upper() + word[1:] if model[0].isupper() else word
+
+
+def fix_french(text: str, buyer_wording: str = "") -> str:
+    """The corrections of french_issues() that have one right answer, made without a model call."""
+    def accent(m: re.Match) -> str:
+        right = _ACCENTED.get(fold(m.group()))
+        return _like(right, m.group()) if right and m.group().lower() != right else m.group()
+
+    text = re.sub(r"[A-Za-zÀ-ÿ]+(?:-[A-Za-zÀ-ÿ]+)*", accent, text)
+    for term, pattern, french in SAFE_TERMS:
+        if not re.search(rf"(?<![\w-]){term}(?![\w-])", buyer_wording.lower()):
+            text = re.sub(rf"(?<![\w-])(?<!\()(?:{pattern})(?![\w-])", lambda m, fr=french: _like(fr, m.group()), text, flags=re.I)
+    return text
 
 
 def french_issues(text: str, buyer_wording: str = "") -> list[str]:
