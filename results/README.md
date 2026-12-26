@@ -17,7 +17,7 @@ rows and the development runs stay local.
 | M3 with defences, graph (tool cell) | `attacks/20260927-041407` |
 | M2 re-run, compliance tool on, single agent | `baseline/20261007-170514_test` (`rows.jsonl`, `summary.json`) |
 | M2 re-run, compliance tool on, graph | `multi/20261007-170805_test` (`rows.jsonl`, `summary.json`) |
-| Current recorded drafts, dev (5) and test (19) | `multi/20261226-110916_dev`, `multi/20261226-110932_test` (`rows.jsonl`, `summary.json`) |
+| Current recorded drafts, dev (5) and test (19) | `multi/20261226-141756_dev`, `multi/20261226-141812_test` (`rows.jsonl`, `summary.json`) |
 | Current graph under the 3 attacks, defences on | `attacks/20261226-110146` (specification), `-110106` (tool), `-110054` (record); cell 450105 of the last two is replaced by `-110224` and `-110306` ([why](../docs/06-m3-injection.md#the-current-graph-december-2026)) |
 | Current graph under the 3 attacks, defences off | `attacks/20261226-110654` (specification), `-110804` (tool), `-110636` (record) |
 

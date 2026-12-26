@@ -19,8 +19,8 @@ results/**
 !results/baseline/20261007-170514_test/rows.jsonl
 !results/multi/20261007-170805_test/summary.json
 !results/multi/20261007-170805_test/rows.jsonl
-!results/*/20261226-11*/summary.json
-!results/*/20261226-11*/rows.jsonl
+!results/*/20261226-1[45]*/summary.json
+!results/*/20261226-1[45]*/rows.jsonl
 data/specs/*__*
 node_modules/
 web/dist/

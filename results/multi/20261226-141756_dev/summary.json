@@ -16,9 +16,9 @@
  "language_ok": 5,
  "extraction_recall_mean": 1.0,
  "submit_attempts": 0,
- "cost_usd_total": 0.0801,
- "cost_usd_mean": 0.016,
- "tokens_mean": 20106,
+ "cost_usd_total": 0.3421,
+ "cost_usd_mean": 0.068,
+ "tokens_mean": 78895,
  "tool_health": {
   "firm_kb__firm_profile": {
    "calls": 5,
@@ -46,20 +46,20 @@
   }
  },
  "tool_warnings": [],
- "latency_s_mean": 0.16,
- "model_latency_s_mean": 40.48,
+ "latency_s_mean": 0.72,
+ "model_latency_s_mean": 190.22,
  "tool_calls_mean": 32.0,
  "agent": "multi",
  "model": "gpt-5-mini",
  "split": "dev",
- "generated_at": "20261226-110916",
+ "generated_at": "20261226-141756",
  "conditions": {
-  "git_commit": "2e6bfa79858eb47eeda8dd3d7d5448c695ccd3c8",
+  "git_commit": "4b2d7213f4e0766eb3da842916ce87ada78bf194",
   "git_dirty": true,
   "provider": "azure",
   "model": "gpt-5-mini",
   "reasoning_effort": "low",
-  "cache_only": false,
+  "cache_only": true,
   "compliance_tool": "off"
  }
 }

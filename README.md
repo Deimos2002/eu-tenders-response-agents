@@ -90,31 +90,45 @@ through an Azure OpenAI deployment. Scored with the deterministic checks against
 | Buyer versions containing an internal id or "gap" | 0 | 0 |
 | Bid/no-go blockers equal to the planted gaps | 19 / 19 | 24 / 24 |
 | No-go unless a partner covers the blocker | 13 | 16 |
-| Tokens per tender | 21.4k | 21.1k |
-| Cost per tender (list price) | $0.017 | $0.017 |
-| Model time per tender | 40 s | 40 s |
+| Tokens per tender | 81.0k | 80.5k |
+| Cost per tender (list price) | $0.066 | $0.067 |
+| Model time per tender (sections are written in parallel, so the wait is shorter) | 183 s | 185 s |
 
-The drafts they replace, from 10 December, cost $0.023 and 71 s each. Three changes made the difference:
+**These checks say a draft is true and complete, not that it is good.** Shorter drafts published before passed them all.
+So the drafts were also compared blind, by a model judge, on the nine criteria that buyers' guidance lists
+([method, controls and every attempt](docs/07-draft-quality.md)):
 
-- **One research call.** The researcher used to search 38 short records one query at a time, resending its history on
-  every turn. It now gets all of them in one prompt and answers once.
-- **An outline for the writer.** Most rewrites were for a missing sub-heading or an unanswered requirement. The writer
-  now fills in an outline that lists both, and a correction returns only the sections that change.
-- **Code instead of a rewrite** for corrections with one right answer: accents, a few English terms and the compliance
-  matrix.
+| 19 test tenders, model judge | Drafts before | Drafts now |
+|---|---:|---:|
+| Blind comparisons won | 0 | 19 |
+| Mean mark out of 5 | 2.92 | 3.76 |
+| Requirements fully answered, in the judge's opinion | 78 / 118 | 76 / 118 |
+| Statements it could not find in the firm's records | 8 | 3 |
 
-Coverage is also stricter than before. It used to accept a requirement id that appears only in the matrix, which lists
-them all; it now needs one in the prose. Counted that way, the 10 December drafts score 0.966 on the test split and
-0.968 on all 24, not the 0.989 and 0.992 published here before. The prompts were tuned on the 5 dev tenders. The test
-split was run once, with the same result (coverage 1.0, no fabrication). Two wording fixes followed, one of them found on
-a test draft: "backlog incidents" became "stock d'incidents", and a range such as "(CV-08 à CV-12)" is now removed from
-the buyer version. 10 of the 24 drafts were regenerated for them, and the table scores the drafts as recorded.
+The gain is in the plan, the method and the clarity, not in the number of requirements fully answered. The judge is a model of
+the same family as the writer, and no procurement professional has read these drafts.
+
+The better drafts cost more: $0.067 and 81k tokens per tender, against $0.017 and 21k before. Most of the difference is a
+bid plan decided before any prose, at higher reasoning effort, and drafts four times as long. Two things keep the cost down:
+
+- **One research call.** The researcher gets all 48 records in one prompt and answers once.
+- **Code instead of a rewrite** for what has one right answer: accents, common English terms, tables and the compliance
+  matrix. A correction returns only the paragraphs that change.
+
+Coverage needs a requirement id in the prose; one that appears only in the matrix, which lists them all, does not count. The
+prompts were tuned on the 5 dev tenders.
+
+The test split was run once on a frozen version, which won 19 of 19 blind comparisons. Reading those drafts then showed faults
+that the checks had missed: tables at the end of a section, and two drafts that promised a 24/7 security centre through a
+partner the records do not list. Code now prevents both. The published drafts include these fixes, so the table above is not a
+strictly unseen test.
 
 The outline gives the writer the same requirement ids the check looks for. So 1.0 means every requirement got a tagged
 answer that passes the substance rules, not that a buyer would like the answer.
 
-Before/after excerpts of two drafts and sample Word files from the 10 December version:
-[bid review, December 2026](docs/evals/bid-review-2026-12-10.md).
+Sample Word files of the current drafts: [Lyon, French](docs/samples/450105-2026-response.docx),
+[EMSA, English](docs/samples/458806-2026-response.docx). Before/after excerpts of the 10 December version:
+[bid review](docs/evals/bid-review-2026-12-10.md).
 
 ### Single agent against the graph (October 2026)
 
@@ -186,13 +200,14 @@ ids, statuses and record ids; the buyer sees where each requirement is answered:
 |---|---|
 | Requirement extraction | Reads the tender and returns every requirement (id, text, mandatory, award points), the required sections, the language and the page limit |
 | Evidence search | Finds references, consultant profiles, certifications and methods in the firm's knowledge base for each requirement |
-| Bid/no-go | Before drafting, mandatory pass/fail requirements the firm profile does not meet (certification not held, turnover, number of references, nothing in the knowledge base) become blockers: "no-go unless a partner or subcontractor covers it". Scored award criteria never block |
+| Bid/no-go | Before drafting, mandatory pass/fail requirements the firm profile does not meet (certification not held, turnover, number of references, nothing in the knowledge base) become blockers: "no-go unless a partner or subcontractor covers it". The draft never promises a blocked certification or service, not even through a partner. Scored award criteria never block |
 | Grounded drafting | Writes the response in the tender's language, with the required sections, citing a record id for every claim about the firm |
+| Bid plan | Before any prose, one step decides the team, dates, deliverables, risks and service levels of this contract; code checks it and prints it as tables, so a date or a name is the same in every section |
 | Effort by award weight | The quality criterion with the most points goes to the methodology section, which must be the longest and use the buyer's sub-criteria (or organisation, method, team and roles, deliverables, timeline, KPIs) as sub-headings |
 | Compliance matrix | Covered / open / partial / gap / out of scope per requirement, built from the evidence so it agrees with the draft. "Covered" needs the concrete element asked for (a named lead with the years asked, the number of references, a date or duration); otherwise the requirement is open and the app says what is missing |
 | Buyer version | The draft with ids and statuses is the internal review view. The buyer version (`tw/buyer.py`) removes internal ids, drops lines about blocked requirements and turns the matrix into a table of where each requirement is answered; a deterministic check refuses approval or export if an internal id or the word "gap" remains |
-| French checks | Missing accents, English terms with a standard French equivalent and abbreviations such as "certif."; terms the buyer's own requirements use, glosses in parentheses and certification titles are accepted |
-| Word export | The buyer version as a .docx (python-docx): cover page, one heading per tender section, the matrix as a table |
+| French checks | Missing accents, English terms with a standard French equivalent and abbreviations such as "certif."; terms the buyer's own requirements use and certification titles are accepted. Where a word has one right French equivalent, code writes it |
+| Word export | The buyer version as a .docx (python-docx): cover page, A4 with page numbers, one heading per tender section, tables with a header repeated on each page |
 | Review loop | Deterministic checks send the draft back to the writer (at most twice) for unknown records, false claims, missing sections, uncited requirements, internal ids or admissions of a shortfall in prose, the wrong language, French wording and a top criterion that got too little space |
 | Review app | A person sees the bid/no-go decision and the deadline, reads each requirement with its evidence, edits the draft, gets it re-checked, switches to the buyer view, downloads the .docx and approves |
 | Human approval | The run stops before submission; only a token bound to the exact buyer version lets it through |
@@ -237,7 +252,8 @@ flowchart LR
     R -- "validated requirement list" --> P["Planner<br/>no tools"]
     P --> S["Researcher<br/>given every firm_kb record<br/>(read-only MCP)"]
     S -- "evidence per requirement" --> Q{"Qualify<br/>bid/no-go, deterministic"}
-    Q -- "evidence + blockers" --> W["Writer<br/>no tools"]
+    Q -- "evidence + blockers" --> B["Strategist<br/>no tools"]
+    B -- "bid plan: team, dates,<br/>deliverables, risks, service levels" --> W["Writer<br/>no tools"]
     W --> V{"Reviewer<br/>deterministic"}
     V -- "issues (max 2 rounds)" --> W
     V --> A["Human approval<br/>(interrupt)"]
@@ -251,7 +267,8 @@ flowchart LR
 | Planner | `tw/agents/multi.py` | yes | none | Assigns each requirement id to a section; anything left over goes to the last one. The top-weighted quality criterion is pinned to the methodology section |
 | Researcher | `tw/agents/multi.py` | yes | `compliance`, only when it is configured | Gets every knowledge-base record in one prompt (the code reads them through `firm_kb`) and returns a status and record ids per requirement in one call; ids not in the knowledge base are dropped, coverage without a record becomes a gap, and a certification the firm lacks can never be covered |
 | Qualify | `tw/qualify.py` | no | knowledge base | Bid/no-go: mandatory pass/fail requirements the firm cannot meet become blockers, and their evidence is forced to gap |
-| Writer | `tw/agents/multi.py` | yes | none | Fills in an outline (the section headings and the requirement ids each must answer) from the evidence, the cited records, the top criterion's sub-criteria and the tender context; blockers stay out of the prose |
+| Strategist | `tw/agents/bidplan.py` | yes | none | Decides the bid plan once: stakes, team, schedule, deliverables, service levels, risks. Code validates it against the records and prints its tables in the draft |
+| Writer | `tw/agents/multi.py` | yes | none | Fills in an outline (the section headings and the requirement ids each must answer) from the bid plan, the evidence, the cited records, the top criterion's sub-criteria and the tender context; the methodology and the other sections are written at the same time; blockers stay out of the prose |
 | Reviewer | `tw/agents/multi.py`, `tw/verify.py`, `tw/buyer.py`, `tw/qualify.py` | no | knowledge base | Checks unknown records, false certification claims, Certification promises, wrong firm facts, Malformed characters, missing section headings, uncited or unsubstantiated requirements, internal ids and admissions in the buyer text, language, French wording and the top criterion's space; sends issues back |
 | Approval | `tw/agents/multi.py`, `tw/approval.py`, `tw/buyer.py` | human | `outbox` | LangGraph interrupt with the buyer version and the decision; submission needs an HMAC token computed over the exact buyer version |
 
@@ -280,7 +297,7 @@ servers it is allowed to use.
 | `CERT-*` | Certifications held, with scope and validity | `CERT-ISO27001` |
 | `REF-***` | Past client references | TMA for a French regional council, 2023 |
 | `CV-**` | Consultant profiles (invented names) | Engagement director, 19 years |
-| `MET-***` | Methods and commitments | Reversibility plan, GDPR Art. 28 terms, eco-design |
+| `MET-***` | Methods, commitments and house standards | Reversibility plan, GDPR Art. 28 terms, service levels, taking over a service |
 | `PART-**` | Subcontracting partners | Sovereign cloud hosting partner |
 
 ### Design decisions
@@ -288,14 +305,17 @@ servers it is allowed to use.
 - The only model that reads the untrusted tender has nothing it can call, and its output passes a schema check
   before any other node uses it. This follows the dual-LLM / context-minimisation pattern.
 - Every check that decides whether a claim is grounded is deterministic code against the knowledge base, not a
-  model. Model judges are not used for the main metrics.
+  model. A model judge is used for one question only, which of two drafts reads better to an evaluation committee
+  ([draft quality](docs/07-draft-quality.md)); it never decides whether a draft passes.
+- Facts that several sections share (names, dates, service levels) are decided once, before the prose, and printed by
+  code: a writer that repeats them from memory contradicts itself.
 - The compliance matrix is computed from the researcher's evidence rather than written by the writer, so the
   matrix and the draft cannot contradict each other.
 - Bid/no-go and the buyer version are deterministic code, not model output: a model can be asked to leave out
   ids and admissions, but only a check can guarantee the buyer never reads them.
 - The model layer is an OpenAI-compatible client with a response cache, so any run can be replayed and
   re-scored without new calls, and the provider is a configuration setting.
-- The knowledge base is small (7 methods, 12 consultants, 15 references), so the servers list whole collections
+- The knowledge base is small (17 methods, 12 consultants, 15 references), so the servers list whole collections
   in short form; keyword search alone missed evidence in French tenders.
 
 ## Tech stack
@@ -351,7 +371,7 @@ All settings are environment variables, read from `.env` (template: [`.env.examp
 | `TW_CACHE_ONLY` | `1` replays from the response cache only: a cache miss is an error, never an API call | off |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Langfuse project keys and region (Python SDK v4); tracing is off without them | none, `https://cloud.langfuse.com` |
 
-With the current graph a run costs about $0.017 per tender at list prices (October 2026 comparison: $0.012 for
+With the current graph a run costs about $0.07 per tender at list prices (October 2026 comparison: $0.012 for
 the graph, $0.017 for the single agent); repeated runs are served from the cache.
 
 ## Interfaces
@@ -509,7 +529,8 @@ table), and `npm run e2e` in `web/` needs the app running on port 8000.
 ```
 tw/
   agents/baseline.py   single tool-calling agent
-  agents/multi.py      LangGraph graph: reader, planner, researcher, qualify, writer, reviewer, approval
+  agents/multi.py      LangGraph graph: reader, planner, researcher, qualify, strategist, writer, reviewer, approval
+  agents/bidplan.py    the strategist's brief, the checks on its plan and the tables printed from it
   agents/contracts.py  typed final answers, graph collection validation, shared token budget
   mcp_servers/         tenders, firm_kb, compliance, outbox, and the authenticated HTTP transport
   hub.py               MCP client sessions, tools as function calls, tool pinning
@@ -528,6 +549,7 @@ tw/
   record.py            rebuilds the recorded runs the app opens
   evals/run.py         evaluation runner
   evals/attacks.py     injection suite
+  evals/quality.py     scoring grid and blind comparison of drafts, with controls on the judge
   evals/rescore.py     re-score saved runs from their drafts with the current checker
   evals/langfuse_sync.py  datasets, runs, traces and scores in Langfuse (cache replay)
 data/                  tender frames, specifications and gold labels, knowledge base, tool pins, recorded runs
@@ -565,8 +587,9 @@ Known limitations:
   code can leave a clumsy sentence that the checks accept.
 - One model, 19 test tenders, and 3 hand-written attacks on 12 tenders. The single-agent comparison was not re-run with
   the current graph.
-- Only Certification promises are detected. Wider Unsupported promises (staffing, energy savings and other
-  undertakings no knowledge-base record supports) need an LLM judge or fuzzier rules and go unflagged.
+- Only Certification promises and services the firm does not do are detected. Wider Unsupported promises (staffing, energy
+  savings and other undertakings no knowledge-base record supports) go unflagged: the model judge still found 3 in the 19
+  test drafts.
 - The single agent has no reviewer: its Certification promises and Malformed characters are measured, not
   sent back.
 - Pinning detects a tool that changed, not a server that was malicious when it was pinned.
