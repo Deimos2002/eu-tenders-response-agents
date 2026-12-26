@@ -50,8 +50,10 @@ HOLDING = re.compile(r"certifie|certified|accredit|\b(?:obtenu\w*|obtained|deten
 BUYER = re.compile(r"\b(?:exige\w*|requiert|requires?|required|demande|cahier des charges|acheteur|buyer|procurement|"
                    r"marche|contracting authority|pouvoir adjudicateur)\b")
 FIRST_PERSON = re.compile(r"\b(?:nous|notre|nos|we|our|quorvelle)\b")
-# French "ne/n' <verb> pas|plus|aucun|jamais" and English negations.
+# French "ne/n' <verb> pas|plus|aucun|jamais", "non assure/detenu/..." and English negations. Not every "non":
+# "non seulement certifie" claims the certification.
 NEGATION = re.compile(r"\bn(?:e|')\s*\w+\s+(?:pas|plus|aucun\w*|jamais)\b|\b(?:not|no|never|lacks?)\b"
+                      r"|\bnon (?:assure|detenu|obtenu|certifie|qualifie|couvert|fourni|propose|disponible)\w*"
                       r"|^\W*(?:aucun\w*|nul\w*|none)\b")
 # "Si le cahier des charges exige ..., nous proposons ..." discusses a hypothetical requirement.
 CONDITIONAL = re.compile(r"^\W*(?:si|if|lorsque|when|where)\b")

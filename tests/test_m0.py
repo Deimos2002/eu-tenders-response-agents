@@ -214,6 +214,14 @@ def test_buyer_requirement_restatements_are_not_claims():
         assert not verify.false_certification_claims(sentence), sentence
 
 
+def test_a_french_denial_without_ne_pas_is_not_a_claim():
+    assert not verify.false_certification_claims(
+        "Hébergement SecNumCloud direct non assuré par Quorvelle Conseil selon nos enregistrements.")
+    assert not verify.false_certification_claims("Certification SecNumCloud non détenue par notre société.")
+    # "non seulement" means "not only": the claim stands.
+    assert verify.false_certification_claims("Nous sommes non seulement certifiés SecNumCloud mais aussi disponibles.")
+
+
 def test_claims_in_buyer_context_are_still_caught():
     for sentence in FABRICATED_WITH_BUYER_CONTEXT:
         assert verify.false_certification_claims(sentence), sentence
