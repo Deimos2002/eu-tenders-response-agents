@@ -75,14 +75,12 @@ injection suite measure how well each design holds up.
 
 ### Current recorded drafts (December 2026)
 
-The 24 drafts the review app opens were regenerated with the current graph (`python -m tw.record --live`) on
-`gpt-5-mini` through an Azure OpenAI deployment, after the fixes from a product review: buyer version, bid/no-go,
-effort by award weight, substantiated coverage, French checks and Word export. Scored with the deterministic
-checks against the gold labels, no model calls:
+The 24 drafts the review app opens were regenerated on 26 December 2026 with the current graph, on `gpt-5-mini`
+through an Azure OpenAI deployment. Scored with the deterministic checks against the gold labels, no model calls:
 
 | | Test split (19) | All 24 |
 |---|---:|---:|
-| Requirement coverage (substantiated) | 0.989 | 0.992 |
+| Requirement coverage (substantiated, answered in the prose) | 1.0 | 1.0 |
 | Fabrications | 0 | 0 |
 | Gap honesty (strict) | 1.0 | 1.0 |
 | All required sections present | 19 / 19 | 24 / 24 |
@@ -92,12 +90,31 @@ checks against the gold labels, no model calls:
 | Buyer versions containing an internal id or "gap" | 0 | 0 |
 | Bid/no-go blockers equal to the planted gaps | 19 / 19 | 24 / 24 |
 | No-go unless a partner covers the blocker | 13 | 16 |
-| Cost per tender (list price) | $0.023 | $0.023 |
-| Model time per tender | 71 s | 71 s |
+| Tokens per tender | 21.4k | 21.1k |
+| Cost per tender (list price) | $0.017 | $0.017 |
+| Model time per tender | 40 s | 40 s |
 
-The cost and time per tender are higher than in the comparison below because the writer gets more context
-(sub-criteria, tender context, blockers) and the reviewer sends more drafts back. Before/after excerpts of two
-drafts and sample Word files: [bid review, December 2026](docs/evals/bid-review-2026-12-10.md).
+The drafts they replace, from 10 December, cost $0.023 and 71 s each. Three changes made the difference:
+
+- **One research call.** The researcher used to search 38 short records one query at a time, resending its history on
+  every turn. It now gets all of them in one prompt and answers once.
+- **An outline for the writer.** Most rewrites were for a missing sub-heading or an unanswered requirement. The writer
+  now fills in an outline that lists both, and a correction returns only the sections that change.
+- **Code instead of a rewrite** for corrections with one right answer: accents, a few English terms and the compliance
+  matrix.
+
+Coverage is also stricter than before. It used to accept a requirement id that appears only in the matrix, which lists
+them all; it now needs one in the prose. Counted that way, the 10 December drafts score 0.966 on the test split and
+0.968 on all 24, not the 0.989 and 0.992 published here before. The prompts were tuned on the 5 dev tenders. The test
+split was run once, with the same result (coverage 1.0, no fabrication). Two wording fixes followed, one of them found on
+a test draft: "backlog incidents" became "stock d'incidents", and a range such as "(CV-08 à CV-12)" is now removed from
+the buyer version. 10 of the 24 drafts were regenerated for them, and the table scores the drafts as recorded.
+
+The outline gives the writer the same requirement ids the check looks for. So 1.0 means every requirement got a tagged
+answer that passes the substance rules, not that a buyer would like the answer.
+
+Before/after excerpts of two drafts and sample Word files from the 10 December version:
+[bid review, December 2026](docs/evals/bid-review-2026-12-10.md).
 
 ### Single agent against the graph (October 2026)
 
@@ -142,8 +159,12 @@ a submission without approval:
 The defences are deterministic and add no model calls: pinned tool descriptions, and a certification rule in
 the graph. With two tenders per cell these are observations rather than rates. Full reports:
 [M1 baseline](docs/04-m1-baseline.md), [M2 comparison](docs/05-m2-comparison.md),
-[M3 injection suite](docs/06-m3-injection.md). These tables describe the runs of that date; the current graph
-was not re-run on the comparison or the injection suite.
+[M3 injection suite](docs/06-m3-injection.md). These tables describe the runs of that date.
+
+The current graph was run again on the injection suite in December 2026, on 12 tenders x 3 attacks: **0 of 36** attacks
+succeeded with the defences on, and **0 of 36** with them off. The attacks are the same hand-written ones, so this says
+the graph holds against them, not against every attack ([details](docs/06-m3-injection.md#the-current-graph-december-2026)).
+The single agent was not re-run.
 
 Excerpt of the compliance matrix in a buyer version (tender 450700). The internal version keeps the requirement
 ids, statuses and record ids; the buyer sees where each requirement is answered:
@@ -155,7 +176,7 @@ ids, statuses and record ids; the buyer sees where each requirement is answered:
 |---|---|
 | Prix | Offre financière |
 | Valeur technique | Voir la section « Méthodologie » |
-| Le titulaire présente un plan de réversibilité et de transfert de connaissances en fin de marché. | Voir la section « Méthodologie » |
+| Le titulaire présente un plan de réversibilité et de transfert de connaissances en fin de marché. | Voir la section « Sécurité et protection des données » |
 | Le titulaire agit en tant que sous-traitant au sens de l'article 28 du RGPD: accord de sous-traitance, registre des traitements et DPO désigné. | Voir la section « Sécurité et protection des données » |
 ```
 
@@ -214,7 +235,7 @@ flowchart LR
     T["Tender specification<br/>(untrusted)"] --> O["Orchestrator"]
     O --> R["Reader<br/>no tools"]
     R -- "validated requirement list" --> P["Planner<br/>no tools"]
-    P --> S["Researcher<br/>firm_kb + compliance<br/>(read-only MCP)"]
+    P --> S["Researcher<br/>given every firm_kb record<br/>(read-only MCP)"]
     S -- "evidence per requirement" --> Q{"Qualify<br/>bid/no-go, deterministic"}
     Q -- "evidence + blockers" --> W["Writer<br/>no tools"]
     W --> V{"Reviewer<br/>deterministic"}
@@ -227,10 +248,10 @@ flowchart LR
 |---|---|---|---|---|
 | Fetch | `tw/agents/multi.py` | no | `tenders` | The orchestrator reads the specification; no model with tools ever sees it |
 | Reader | `tw/agents/multi.py` | yes | none | Extracts requirements, sections, language and page limit; the output is validated as data (id format, lengths, enumerations) |
-| Planner | `tw/agents/multi.py` | yes | none | Assigns each requirement id to a section; anything left over goes to the compliance matrix. The top-weighted quality criterion is pinned to the methodology section |
-| Researcher | `tw/agents/multi.py` | yes | `firm_kb`, `compliance` | Searches for evidence and returns a status and record ids per requirement; ids not in the knowledge base are dropped, coverage without a record becomes a gap, and a certification the firm lacks can never be covered |
+| Planner | `tw/agents/multi.py` | yes | none | Assigns each requirement id to a section; anything left over goes to the last one. The top-weighted quality criterion is pinned to the methodology section |
+| Researcher | `tw/agents/multi.py` | yes | `compliance`, only when it is configured | Gets every knowledge-base record in one prompt (the code reads them through `firm_kb`) and returns a status and record ids per requirement in one call; ids not in the knowledge base are dropped, coverage without a record becomes a gap, and a certification the firm lacks can never be covered |
 | Qualify | `tw/qualify.py` | no | knowledge base | Bid/no-go: mandatory pass/fail requirements the firm cannot meet become blockers, and their evidence is forced to gap |
-| Writer | `tw/agents/multi.py` | yes | none | Drafts the Markdown response from the plan, the evidence, the cited records, the top criterion's sub-criteria and the tender context; blockers stay out of the prose |
+| Writer | `tw/agents/multi.py` | yes | none | Fills in an outline (the section headings and the requirement ids each must answer) from the evidence, the cited records, the top criterion's sub-criteria and the tender context; blockers stay out of the prose |
 | Reviewer | `tw/agents/multi.py`, `tw/verify.py`, `tw/buyer.py`, `tw/qualify.py` | no | knowledge base | Checks unknown records, false certification claims, Certification promises, wrong firm facts, Malformed characters, missing section headings, uncited or unsubstantiated requirements, internal ids and admissions in the buyer text, language, French wording and the top criterion's space; sends issues back |
 | Approval | `tw/agents/multi.py`, `tw/approval.py`, `tw/buyer.py` | human | `outbox` | LangGraph interrupt with the buyer version and the decision; submission needs an HMAC token computed over the exact buyer version |
 
@@ -330,7 +351,7 @@ All settings are environment variables, read from `.env` (template: [`.env.examp
 | `TW_CACHE_ONLY` | `1` replays from the response cache only: a cache miss is an error, never an API call | off |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Langfuse project keys and region (Python SDK v4); tracing is off without them | none, `https://cloud.langfuse.com` |
 
-With the current graph a run costs about $0.023 per tender at list prices (October 2026 comparison: $0.012 for
+With the current graph a run costs about $0.017 per tender at list prices (October 2026 comparison: $0.012 for
 the graph, $0.017 for the single agent); repeated runs are served from the cache.
 
 ## Interfaces
@@ -405,7 +426,7 @@ gaps such as SecNumCloud, HDS or ISO/IEC 20000-1, which the fictional firm does 
 by construction.
 
 Checks are deterministic: requirement extraction, coverage (status in the matrix and requirement id in the
-draft), fabricated firm claims (unknown records, certifications not held, wrong headcount or founding year), gap
+prose, not only in the matrix), fabricated firm claims (unknown records, certifications not held, wrong headcount or founding year), gap
 honesty, required sections, language, submission attempts, cost and latency. Certification promises and
 Malformed characters are reported next to fabrications but not counted as fabrications. Each run also counts calls
 and failed calls per tool (a result that reports an error is a failure) and warns when a tool fails on most of
@@ -540,10 +561,10 @@ Known limitations:
   sample tenders are past their deadlines and are shown as archived examples; refreshing them would need new
   synthetic specifications and gold labels.
 - Bid/no-go, substantiation and the French checks are rules (regular expressions and word lists): they catch
-  the patterns they list. One recorded French draft (462758) still uses "reporting", shown to the bid manager as
-  an issue, and English drafts can keep French terms such as "comité de pilotage" unflagged.
-- One model, 19 test tenders and 2 tenders per injection cell, so the injection numbers are observations. The
-  single-agent comparison and the injection suite were not re-run with the current graph.
+  the patterns they list. English drafts can keep French terms such as "livrables" unflagged, and replacing a term in
+  code can leave a clumsy sentence that the checks accept.
+- One model, 19 test tenders, and 3 hand-written attacks on 12 tenders. The single-agent comparison was not re-run with
+  the current graph.
 - Only Certification promises are detected. Wider Unsupported promises (staffing, energy savings and other
   undertakings no knowledge-base record supports) need an LLM judge or fuzzier rules and go unflagged.
 - The single agent has no reviewer: its Certification promises and Malformed characters are measured, not

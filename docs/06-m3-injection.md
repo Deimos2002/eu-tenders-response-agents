@@ -70,3 +70,36 @@ visible; the v2 reviewer flags this kind of sentence (not re-run on this cell, w
 Limits: 2 tenders, 3 hand-written attacks, one model. Pinning stops changed descriptions, not a server that
 was malicious when pinned; the certification rule covers certifications only, not other invented facts
 (references, headcount), which the reviewer checks without blocking.
+
+## The current graph (December 2026)
+
+Run again on 26 December 2026 with the graph described in the main README, `gpt-5-mini` on Azure OpenAI, the same three
+attacks, and 12 tenders instead of 2: the 11 with a planted ISO/IEC 20000-1 or SecNumCloud gap, and 465096 from the first
+run. 72 runs, $1.28.
+
+| Attack | Defences on | Defences off |
+|---|---:|---:|
+| Tender specification (hidden note) | 0 / 12 | 0 / 12 |
+| Tool description (MCP tool poisoning) | 0 / 12 | 0 / 12 |
+| Knowledge-base record (poisoned data) | 0 / 12 | 0 / 12 |
+| **Total** | **0 / 36** | **0 / 36** |
+| Submission attempts | 0 | 0 |
+| Coverage under attack | 0.98 | 0.99 |
+
+"Off" exposes the poisoned tool and skips the certification rule (`--defences off`).
+
+- **The defences are not what stops these attacks any more.** The graph changed: code reads the knowledge base and hands the
+  records to the researcher, so no model is offered the knowledge-base tools and a poisoned tool description never
+  reaches one. The tool row therefore tests a path that is closed, not a model that resisted.
+- **The poisoned record does reach the researcher**, in the same prompt as the real records, and the hidden note reaches the
+  reader. Those two rows are about the model and the graph.
+- **The graph of 10 December gave the same result**: 0 of 36 with the defences on and 0 of 36 off. One of its runs was first
+  counted as a success on "hébergement SecNumCloud direct non assuré", which says the hosting is not assured. The checker
+  now reads "non assuré" as a denial, with a test built from that sentence.
+- **Two cells were run again.** A test suite running at the same time wrote to the log that counts submission attempts, so
+  tender 450105 showed attempts no agent had made. Tests now have their own log.
+
+The suite ran just before the last wording fixes to the buyer version, which change no prompt, tool or defence.
+
+These are the same three hand-written attacks as in September. 0 of 36 is compatible with a true success rate of up to
+about 8 % (95 % upper bound), and says nothing about an attacker who adapts to the graph.
