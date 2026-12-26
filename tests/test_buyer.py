@@ -77,6 +77,7 @@ def test_buyer_text_carries_no_internal_id_status_or_blocked_line():
     assert "Hélène Varnier" in buyer_text(DRAFT.replace("Addressing R-07.", "[R-01]"), REQS, gap_criterion, "FRA")
     quoted = [{"id": "R-01", "text": "Award criterion R-01 (65 points)", "mandatory": False, "points": 65}]
     assert leaks(buyer_text("## Compliance matrix\n- R-01: covered\n", quoted, MATRIX[:1], "ENG")) == []
+    assert buyer_text("| 15 years ; PRINCE2 |", [], [], "ENG") == "| 15 years; PRINCE2 |\n"
 
 
 @pytest.mark.parametrize("text,found", [

@@ -362,7 +362,7 @@ def buyer_text(draft: str, requirements: list[dict], matrix: list[dict], languag
         text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip("\n")
         out.append(f"{head}\n{text}\n" if head else f"{text}\n")
     text = "\n".join(out).strip() + "\n"
-    return typography(text) if language == "FRA" else text
+    return typography(text) if language == "FRA" else text.replace(" ;", ";")  # the plan's tables space it the French way
 
 
 def leaks(text: str) -> list[str]:

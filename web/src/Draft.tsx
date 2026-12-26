@@ -10,6 +10,12 @@ const CITED = /([[(]?\b(?:R-\d+|(?:REF|CV|MET|CERT)-[A-Z0-9]+|FIRM)\b[\])]?)/;
 const textOf = (node: ElementContent): string =>
   node.type === "text" ? node.value : node.type === "element" ? node.children.map(textOf).join("") : "";
 
+/** An id alone on its line tags what stands above it, usually a table. */
+const tagged = (block: HTMLElement) => {
+  while (!block.textContent!.replace(/\[[^\]]*\]/g, "").trim() && block.previousElementSibling) block = block.previousElementSibling as HTMLElement;
+  return block;
+};
+
 const button = (text: string, id = text.match(ID)![0]): Element => ({
   type: "element",
   tagName: "button",
@@ -45,7 +51,7 @@ export function Draft({ text, selected, onSelect }: { text: string; selected: st
 
   useEffect(() => {
     if (!selected) return;
-    const blocks = [...ref.current!.querySelectorAll<HTMLElement>(`[data-requirements~="${selected}"]`)];
+    const blocks = [...ref.current!.querySelectorAll<HTMLElement>(`[data-requirements~="${selected}"]`)].map(tagged);
     // Drafts also list ids in summaries and matrices: the longest block is the one that answers the requirement.
     const answer = blocks.sort((a, b) => b.textContent!.length - a.textContent!.length)[0];
     if (!answer) return;
