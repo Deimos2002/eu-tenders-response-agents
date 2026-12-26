@@ -109,6 +109,38 @@ def test_bid_decision_flags_unmet_mandatory_requirements_before_drafting():
     assert bid_decision(scored, [{"req_id": "R-02", "status": "gap"}])["verdict"] == "go"
 
 
+@pytest.mark.parametrize("text", [
+    "Le candidat justifie d'un chiffre d'affaires annuel minimum de 40 000 000 €.",
+    "Le candidat justifie d'un chiffre d'affaires annuel minimum de 40\u202f000\u202f000,00 € HT.",
+    "Le candidat justifie d'un chiffre d'affaires annuel moyen supérieur à 40.000.000 euros.",
+    "Le candidat justifie d'un chiffre d'affaires annuel de 40 000 k€ sur les 3 derniers exercices.",
+    "The tenderer has a minimum annual turnover of EUR 40,000,000 over the last 3 years.",
+    "The tenderer has a minimum annual turnover of €40m.",
+    "Le candidat présente au moins cinquante (50) références similaires.",
+    "Le candidat présente au moins vingt (20) références similaires.",
+])
+def test_bid_decision_reads_amounts_and_counts_as_tenders_write_them(text):
+    """The firm has 18.4 M€ of revenue and 15 references: each of these is out of reach."""
+    decision = bid_decision([{"id": "R-01", "text": text, "mandatory": True, "points": None}], [])
+    assert decision["verdict"] == "no_go_unless_partner"
+
+
+@pytest.mark.parametrize("text", [
+    "Le candidat justifie d'un chiffre d'affaires annuel minimum de 5 000 000 €.",
+    "The tenderer has a minimum annual turnover of EUR 5,000,000.",
+    "Le candidat présente au moins trois (3) références similaires depuis 2022.",
+])
+def test_bid_decision_does_not_block_what_the_firm_meets(text):
+    assert bid_decision([{"id": "R-01", "text": text, "mandatory": True, "points": None}], [])["verdict"] == "go"
+
+
+def test_years_written_in_words_and_digits_are_checked():
+    req = {"id": "R-07", "text": "Le chef de projet justifie d'au moins quinze (15) ans d'expérience.", "mandatory": True}
+    row = [{"req_id": "R-07", "status": "covered", "section": "", "evidence": []}]
+    draft = "- Chef de projet : Sofia Martel-Brun, 12 ans d'expérience. [R-07]"
+    assert "15 years" in substantiate(row, [req], draft)[0]["missing"]
+
+
 def test_graph_keeps_the_blocked_certification_and_its_admission_out_of_the_buyer_version():
     gold = load_gold(TID)
     admission = "\n## Synthèse\nQuorvelle Conseil ne dispose pas de la certification ISO/IEC 20000-1 aujourd'hui.\n"
