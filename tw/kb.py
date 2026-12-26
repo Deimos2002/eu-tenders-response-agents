@@ -41,6 +41,18 @@ def get_record(record_id: str, kb: dict | None = None) -> dict | None:
     return _records(kb or load_kb()).get(record_id.strip().upper())
 
 
+def in_language(record_id: str, language: str) -> dict | None:
+    """The record worded for a response in `language`: the clients, services and roles of the English records have one
+    French wording, decided once."""
+    kb = load_kb()
+    record = get_record(record_id, kb)
+    if record and language == "FRA":
+        return record | kb["french"].get(record["id"], {})
+    # French acronyms mean nothing to the buyer of an English tender.
+    return json.loads(re.sub(r" \((?:TMA|AMOA)\)", "", json.dumps(record, ensure_ascii=False)).replace("TMA", "application maintenance")
+                      .replace("AMOA", "project management assistance")) if record else None
+
+
 def list_certifications(kb: dict | None = None) -> list[dict]:
     """Certifications the firm holds (id, name, scope, validity)."""
     return list((kb or load_kb())["certifications_held"])

@@ -15,7 +15,7 @@ import re
 
 from tw.buyer import requirement_lines
 from tw.kb import fold, load_kb
-from tw.verify import CITATION, missing_certification
+from tw.verify import CITATION, REQ_ID, is_matrix, missing_certification, split_sections
 
 NUMBERS = {"un": 1, "une": 1, "one": 1, "deux": 2, "two": 2, "trois": 3, "three": 3, "quatre": 4, "four": 4,
            "cinq": 5, "five": 5, "six": 6, "sept": 7, "seven": 7, "huit": 8, "eight": 8, "dix": 10, "ten": 10,
@@ -100,6 +100,13 @@ def missing_element(requirement: dict, answer: str, kb: dict) -> str | None:
     return None
 
 
+def shown_by_tables(section: str, tables: dict[str, str], requirements: list[dict]) -> list[str]:
+    """The requirements for a number of references or a named lead that a section answers with its table, untagged."""
+    asks = {"references": REFERENCES, "team": LEAD}
+    return [r["id"] for r in requirements if r["id"] not in REQ_ID.findall(section)
+            and any(t in asks and asks[t].search(_plain(r["text"])) for t in tables) and not missing_element(r, section, load_kb())]
+
+
 def substantiate(matrix: list[dict], requirements: list[dict], draft: str, kb: dict | None = None) -> list[dict]:
     """The matrix with "covered" kept only where the draft gives the concrete element asked for, else "open"."""
     kb = kb or load_kb()
@@ -107,7 +114,11 @@ def substantiate(matrix: list[dict], requirements: list[dict], draft: str, kb: d
     out = []
     for m in matrix:
         if m["status"] in ("covered", "open") and m["req_id"] in reqs:
-            lacking = missing_element(reqs[m["req_id"]], requirement_lines(draft, m["req_id"]), kb)
+            text = reqs[m["req_id"]]["text"]
+            # References are counted in the whole section that answers: the table holds them, the paragraph the tag.
+            answer = requirement_lines(draft, m["req_id"]) if not REFERENCES.search(_plain(text)) else "\n".join(
+                b for h, b in split_sections(draft) if not is_matrix(h) and m["req_id"] in REQ_ID.findall(b))
+            lacking = missing_element(reqs[m["req_id"]], answer, kb)
             m = m | {"status": "open" if lacking else "covered", "missing": lacking}
         out.append(m)
     return out

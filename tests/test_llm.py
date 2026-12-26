@@ -90,3 +90,13 @@ def test_unknown_cost_survives_summary_and_is_not_sent_as_a_zero_score():
     summary = summarise([row])
     assert summary["cost_usd_total"] is None and summary["cost_usd_mean"] is None
     assert "cost_usd" not in {name for name, *_ in row_scores(row)}
+
+
+def test_the_disk_cache_serves_threads_at_the_same_time(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    cache = SqliteCache(tmp_path / "cache.sqlite")
+    for i in range(50):
+        cache.put(str(i), {"n": i})
+    with ThreadPoolExecutor(8) as pool:  # the sections of a draft are written in parallel
+        assert list(pool.map(lambda i: cache.get(str(i % 50)), range(4000))) == [{"n": i % 50} for i in range(4000)]

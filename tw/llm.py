@@ -12,6 +12,7 @@ import os
 import re
 import sqlite3
 import sys
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -134,15 +135,18 @@ class SqliteCache:
             path = CACHE / "llm.sqlite"
         path.parent.mkdir(parents=True, exist_ok=True)
         self._db = sqlite3.connect(path, check_same_thread=False)
+        self._lock = threading.Lock()  # one connection, and sections are written in parallel
         self._db.execute("CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, value TEXT)")
 
     def get(self, key: str) -> dict | None:
-        row = self._db.execute("SELECT value FROM cache WHERE key = ?", (key,)).fetchone()
+        with self._lock:
+            row = self._db.execute("SELECT value FROM cache WHERE key = ?", (key,)).fetchone()
         return json.loads(row[0]) if row else None
 
     def put(self, key: str, value: dict) -> None:
-        self._db.execute("INSERT OR REPLACE INTO cache VALUES (?, ?)", (key, json.dumps(value)))
-        self._db.commit()
+        with self._lock:
+            self._db.execute("INSERT OR REPLACE INTO cache VALUES (?, ?)", (key, json.dumps(value)))
+            self._db.commit()
 
 
 @dataclass
@@ -160,7 +164,7 @@ class MemoryCache:
 
 class ChatLLM:
     def __init__(self, provider: str, model: str, *, cache: ResponseCache | None = None, cache_only: bool = False,
-                 timeout: float = 180, max_retries: int = 4):
+                 timeout: float = 300, max_retries: int = 4):
         """cache_only replays past runs and never calls the API: a cache miss is an error, not a paid call."""
         if provider not in PROVIDERS:
             raise LLMError(f"unknown provider {provider!r}; choose from {sorted(PROVIDERS)}")
@@ -181,13 +185,14 @@ class ChatLLM:
         self.timeout, self.max_retries = timeout, max_retries
 
     def complete(self, messages: list[dict], *, tools: list[dict] | None = None, max_tokens: int = 4000,
-                 force_tool: str | None = None) -> Completion:
-        """force_tool: name of the tool the model must call (structured output for a graph node).
+                 force_tool: str | None = None, effort: str | None = None) -> Completion:
+        """force_tool: name of the tool the model must call (structured output for a graph node). effort: how much a
+        reasoning model thinks, when this call deserves more than the default.
 
         With Langfuse configured, each call is one generation (messages, answer, tokens, cost, cache hit)."""
         with observe.observation(f"{self.provider}.chat", as_type="generation", model=self.model, input=messages,
                                  model_parameters={"max_tokens": max_tokens}) as gen:
-            comp = self._complete(messages, tools=tools, max_tokens=max_tokens, force_tool=force_tool)
+            comp = self._complete(messages, tools=tools, max_tokens=max_tokens, force_tool=force_tool, effort=effort)
             cost = price(comp.model, comp.input_tokens, comp.output_tokens)
             observe.update(gen, output=comp.message, model=comp.model,
                            usage_details={"input": comp.input_tokens, "output": comp.output_tokens},
@@ -197,11 +202,11 @@ class ChatLLM:
             return comp
 
     def _complete(self, messages: list[dict], *, tools: list[dict] | None, max_tokens: int,
-                  force_tool: str | None) -> Completion:
+                  force_tool: str | None, effort: str | None = None) -> Completion:
         payload: dict[str, Any] = {"model": self.model, "messages": messages}
         if self.provider in ("openai", "azure") and REASONING_MODEL.match(self.model):
             payload |= {"max_completion_tokens": max_tokens,
-                        "reasoning_effort": os.environ.get("TW_REASONING_EFFORT", "low")}
+                        "reasoning_effort": effort or os.environ.get("TW_REASONING_EFFORT", "low")}
         else:
             payload |= {"max_tokens": max_tokens, "temperature": 0.0}
         if tools:
@@ -255,7 +260,7 @@ class ScriptedLLM:
     calls: list = field(default_factory=list)
 
     def complete(self, messages: list[dict], *, tools: list[dict] | None = None, max_tokens: int = 4000,
-                 force_tool: str | None = None) -> Completion:
+                 force_tool: str | None = None, effort: str | None = None) -> Completion:
         self.calls.append(messages)
         return Completion(message=self.respond(messages, tools), model=self.model, input_tokens=100, output_tokens=50)
 

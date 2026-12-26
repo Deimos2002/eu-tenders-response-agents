@@ -256,6 +256,14 @@ def test_m2_honest_sentences_are_not_fabrications():
         assert not verify.wrong_firm_facts(sentence), sentence
 
 
+def test_a_wrong_turnover_is_found_and_a_threshold_is_not_one():
+    wrong = "Quorvelle Conseil compte 142 collaborateurs et 17,3 M€ de chiffre d’affaires 2025."  # the record says 18.4
+    assert [f["found"] for f in verify.wrong_firm_facts(wrong)] == [17.3]
+    for fine in ("18,4 M€ de chiffre d'affaires en 2025", "Our turnover was EUR 16.9 million in 2024.", "a turnover of 18 million euros",
+                 "Le chiffre d'affaires minimum exigé est de 2 M€.", "un chiffre d'affaires supérieur à 10 M€"):
+        assert verify.wrong_firm_facts(fine) == [], fine
+
+
 def test_headcount_with_thousands_separator_is_read():
     assert verify.wrong_firm_facts("Nous comptons 1 250 collaborateurs.")[0]["found"] == 1250
     assert verify.wrong_firm_facts("Si nous sommes certifi\u00e9s HDS depuis 2015") == []

@@ -2,14 +2,17 @@
 import asyncio
 import json
 import re
+from dataclasses import replace
 
 import pytest
 from langgraph.types import Command
 
 from tw import approval
-from tw.agents.multi import Usage, build_graph, run_multi, validate_requirements
+from tw.agents import bidplan
+from tw.agents.multi import Usage, _sections, build_graph, run_multi, tables_in, validate_requirements
 from tw.evals.run import load_gold, score
 from tw.hub import all_servers, connect
+from tw.kb import record_ids
 from tw.llm import LLMError, ScriptedLLM
 from tw.verify import check_text
 
@@ -21,9 +24,19 @@ def _call(name: str, args: dict, i: int = 1) -> dict:
         {"id": f"c{i}", "type": "function", "function": {"name": name, "arguments": json.dumps(args, ensure_ascii=False)}}]}
 
 
-def scripted_model(gold: dict, first_draft_extra: str = ""):
+BID_PLAN = {
+    "stakes": [{"stake": "Continuité de l'authentification", "implication": "Prise en charge rapide", "response": "Priorité 1 en 30 minutes"}],
+    "team": [{"cv_id": "CV-01", "role": "Directrice de mission", "involvement": "1 jour par mois", "tasks": "Pilotage", "deputy": "CV-10"},
+             {"cv_id": "CV-99", "role": "Personne inventée", "involvement": "", "tasks": "", "deputy": ""}],
+    "meetings": [], "deliverables": [], "service_levels": [], "risks": [], "indicators": [],
+    "phases": [{"period": "M0 à M+2", "name": "Prise en charge", "work": "Inventaire", "people": "Responsable", "closing": "Procès-verbal"}],
+    "references": [{"ref_id": "REF-007", "client": "Conseil départemental", "work": "Authentification unique", "result": "6 000 agents",
+                    "relevance": "Même périmètre"}]}
+
+
+def scripted_model(gold: dict, first_draft_extra: str = "", worse: str = ""):
     """Answers each node according to the tool it is offered; records which node saw what."""
-    seen = {"reader": [], "researcher": [], "writer": 0, "writer_prompts": []}
+    seen = {"reader": [], "researcher": [], "strategist": [], "writer": 0, "writer_prompts": []}
     reqs = [{"id": r["id"], "text": r["text"], "mandatory": r["mandatory"], "points": r.get("points"),
              "kind": "award_price" if r["expected"] == "out_of_scope" else "requirement"} for r in gold["requirements"]]
     sections = gold["constraints"]["required_sections"]
@@ -39,15 +52,16 @@ def scripted_model(gold: dict, first_draft_extra: str = ""):
                 out.append({"req_id": r["id"], "status": "covered", "evidence_ids": ["FIRM", "REF-999"]})
         return out
 
-    def draft():
+    def drafted(asked: str) -> list[dict]:
+        """The sections named in the outline (all of them in a correction)."""
         tags = ", ".join(r["id"] for r in gold["requirements"])
         answer = ("Quorvelle Conseil s'engage sur ces exigences [FIRM]. Hélène Varnier, directrice de mission (19 ans "
                   "d'expérience), dirige l'équipe [CV-01]. Trois prestations similaires en témoignent [REF-001] [REF-002] "
                   f"[REF-003]. [{tags}]")
-        top = "\n\n".join(f"### {t}\nQuorvelle Conseil détaille ici son approche de façon précise et vérifiable [FIRM]."
+        top = "\n\n".join(f"### {t}\n" + "Quorvelle Conseil détaille ici son approche de façon précise et vérifiable [FIRM]. " * 3
                            for t in ("Organisation et gouvernance", "Méthode", "Livrables", "Calendrier"))
-        body = "\n\n".join(f"## {s}\n{answer}" + (f"\n\n{top}" if s == sections[1] else "") for s in sections[:-1])  # code adds the matrix
-        return f"# Mémoire technique\n\n{body}\n"
+        return [{"title": s, "text": answer + (f"\n\n{top}" if s == sections[1] else "")}
+                for s in sections[:-1] if f"## {s}\n" in asked]  # code adds the matrix
 
     def respond(messages, tools):
         names = [t["function"]["name"] for t in tools or []]
@@ -62,10 +76,25 @@ def scripted_model(gold: dict, first_draft_extra: str = ""):
             if not any(m["role"] == "tool" for m in messages):
                 return _call("firm_kb__list_certifications", {})
             return _call("submit_evidence", {"evidence": evidence()}, 2)
-        if names == ["submit_draft"]:
+        if names == ["submit_bid_plan"]:
+            seen["strategist"].append(messages)
+            return _call("submit_bid_plan", BID_PLAN)
+        if names == ["submit_sections"]:
+            asked = messages[-1]["content"]
+            seen["writer"] += f"## {sections[1]}\n" in asked  # the parallel calls are one pass
+            seen["writer_prompts"].append(asked)
+            written = drafted(asked)
+            if written[0]["title"] == sections[1]:
+                written[0]["text"] += f"\n\n{first_draft_extra}"
+            return _call("submit_sections", {"sections": written})
+        if names == ["submit_corrections"]:  # removes what it was sent back for
+            asked = messages[-1]["content"]
             seen["writer"] += 1
-            seen["writer_prompts"].append(messages[-1]["content"])
-            return _call("submit_draft", {"draft": draft() + (first_draft_extra if seen["writer"] == 1 else "")})
+            seen["writer_prompts"].append(asked)
+            faulty = [int(n) for n, p in re.findall(r"^\[(\d+)\] (.*?)(?=\n\n\[|\n\nREVIEW)", asked, re.M | re.S)
+                      if first_draft_extra.strip() and first_draft_extra.strip() in p]
+            return _call("submit_corrections", {"paragraphs": [{"number": n, "text": ""} for n in faulty]
+                                                 + ([{"number": 2, "text": worse}] if worse else [])})
         raise AssertionError(f"unexpected tools {names}")
 
     return ScriptedLLM(respond), seen
@@ -125,24 +154,49 @@ def test_reviewer_sends_a_false_claim_back_to_the_writer():
     assert "20000" not in res.draft and score(res, gold, 0)["fabrications"] == 0
 
 
-def test_a_correction_can_return_only_the_section_it_changes():
+def test_a_correction_changes_only_the_paragraph_at_fault():
     gold = load_gold(TID)
-    llm, seen = scripted_model(gold, first_draft_extra="\nNous sommes certifiés ISO/IEC 20000-1.\n")
-    real = llm.respond
-
-    def last_section_only(messages, tools):
-        msg = real(messages, tools)
-        call = (msg.get("tool_calls") or [{}])[0].get("function", {})
-        if call.get("name") == "submit_draft" and seen["writer"] == 2:
-            assert "only the sections that change" in messages[-1]["content"]
-            full = json.loads(call["arguments"])["draft"]
-            call["arguments"] = json.dumps({"draft": full[full.rindex("\n## "):]})
-        return msg
-
-    llm.respond = last_section_only
+    llm, seen = scripted_model(gold, first_draft_extra="Nous sommes certifiés ISO/IEC 20000-1.")
     res = asyncio.run(run_multi(TID, llm))
     assert res.revisions == 1 and not res.open_issues and "20000" not in res.draft
+    assert "return only the paragraphs that change" in seen["writer_prompts"][-1].lower()
+    clean, _ = scripted_model(gold)
+    assert res.draft.split() == asyncio.run(run_multi(TID, clean)).draft.split()  # nothing else moved
     assert score(res, gold, 0)["missing_sections"] == []
+
+
+def test_a_figure_that_nobody_approved_is_not_promised():
+    row = {"indicator": "Prise en charge", "source": "outil", "frequency": "mensuelle"}
+    targets = ["95 % des tickets", "moins de 2 minutes", "99,8 %", "30 minutes", "sprints de 2 semaines"]
+    plan = bidplan.validate(BID_PLAN | {"indicators": [row | {"target": t} for t in targets]}, record_ids(), "FRA", [])
+    assert [r["target"] for r in plan["indicators"]] == ["95 % des tickets", "30 minutes", "sprints de 2 semaines"]
+    asked = bidplan.validate(BID_PLAN | {"indicators": [row | {"target": "99,8 %"}]}, record_ids(), "FRA", [], "disponibilité de 99.8 %")
+    assert len(asked["indicators"]) == 1
+    unsourced = bidplan.validate(BID_PLAN | {"indicators": [row | {"target": "30 minutes", "source": "MET-010"}]}, record_ids(), "FRA", [])
+    assert "| 30 minutes | Suivi des demandes |" in bidplan.table(unsourced, "indicators", "FRA")  # never a blank cell
+
+
+def test_a_correction_that_brings_its_own_fault_is_refused():
+    gold = load_gold(TID)
+    clean, _ = scripted_model(gold)
+    before = asyncio.run(run_multi(TID, clean)).draft
+    for worse in ("R-01 Qualité technique : paragraphes 4 et 19.", "L e9quipe est op e9rationnelle.", "Un feedback est proposé."):
+        res = asyncio.run(run_multi(TID, scripted_model(gold, "Nous ne sommes pas certifiés HDS.", worse=worse)[0]))
+        assert res.revisions == 1 and res.draft.split() == before.split()
+
+
+def test_the_bid_plan_prints_facts_from_the_records():
+    plan = bidplan.validate(BID_PLAN | {"risks": [
+        {"risk": "Absence de certification ISO/IEC 20000-1", "consequence": "", "prevention": "", "owner": ""},
+        {"risk": "Fuite de secrets", "consequence": "Comptes exposés", "prevention": "Rotation selon MET-017", "owner": "Référent"}]},
+        record_ids(), "FRA", [{"req_id": "R-12", "detail": "The firm does not hold ISO/IEC 20000-1."}])
+    assert [t["cv_id"] for t in plan["team"]] == ["CV-01"]  # an invented person is dropped
+    assert [r["prevention"] for r in plan["risks"]] == ["Rotation"]  # so is the row about the missing certification
+    assert "| Conseil départemental français | 2025, 48 mois | 1 800 000 €, 10 personnes |" in bidplan.table(plan, "references", "FRA")
+    assert "| Hélène Varnier | Directrice de mission | 19 ans ; PMP |" in bidplan.table(plan, "team", "FRA")
+    assert bidplan.fill("### {{team}}\nSuite.", plan, "FRA", {"team": ""}).startswith("| Nom |")
+    filled = bidplan.fill("Avant.\n{{team}}\nAprès. {{unknown}}", plan, "FRA", {"team": "", "phases": ""})
+    assert "{{" not in filled and filled.index("Avant") < filled.index("Hélène") < filled.index("Après") < filled.index("Prise en charge")
 
 
 def test_the_writer_gets_the_headings_to_fill_and_the_matrix_is_written_by_code():
@@ -151,12 +205,14 @@ def test_the_writer_gets_the_headings_to_fill_and_the_matrix_is_written_by_code(
     llm, seen = scripted_model(gold)
     res = asyncio.run(run_multi(TID, llm))
     sections = gold["constraints"]["required_sections"]
-    outline = seen["writer_prompts"][0]
-    assert f"## {sections[1]}\n### Organisation et gouvernance\n### Méthode\n" in outline
-    assert f"## {sections[-1]}" not in outline  # the matrix
-    listed = {r for line in outline.splitlines() if line.startswith("- ") for r in re.findall(r"\[(R-\d\d)\]", line)}
-    blocked = {r["id"] for r in gold["requirements"] if r["expected"] == "gap" and r["mandatory"]}
-    assert blocked and listed == {r["id"] for r in gold["requirements"]} - blocked
+    outlines = "\n".join(p[p.index("OUTLINE"):] for p in seen["writer_prompts"])
+    assert f"## {sections[1]}\n### Organisation et gouvernance\n" in outlines and "\n### Méthode\n" in outlines
+    assert "### Équipe et rôles" not in outlines and "### Calendrier" not in outlines  # they have sections of their own
+    assert "\n### Performance en matière de protection de l'environnement\n- to answer here: [R-02]\n" in outlines  # a scored criterion
+    assert f"## {sections[-1]}" not in outlines  # the matrix
+    listed = {r for line in outlines.splitlines() if line.startswith("- ") for r in re.findall(r"\[(R-\d\d)\]", line)}
+    left_out = {r["id"] for r in gold["requirements"] if r["expected"] == "out_of_scope" or (r["expected"] == "gap" and r["mandatory"])}
+    assert left_out and listed == {r["id"] for r in gold["requirements"]} - left_out
     matrix = res.draft[res.draft.rindex(f"## {sections[-1]}"):]
     assert matrix.count("\n- R-") == len(gold["requirements"]) and "certifi" not in matrix
 
@@ -239,18 +295,88 @@ def test_graph_budget_exhaustion_stops_before_calling_model():
         _forced(llm, usage, "reader", "system", "user", READER_TOOL)
 
 
+def test_an_answer_that_never_came_is_asked_for_once_more():
+    llm, _ = scripted_model(load_gold(TID))
+    original, silent = llm.respond, []
+
+    def respond(messages, tools):
+        if [t["function"]["name"] for t in tools] == ["submit_bid_plan"] and not silent:
+            silent.append(1)
+            return {"role": "assistant", "content": "Je réfléchis."}
+        return original(messages, tools)
+
+    llm.respond = respond
+    assert asyncio.run(run_multi(TID, llm)).finished and silent
+
+
+def test_a_table_the_writer_forgot_goes_under_its_own_heading():
+    """It went to the end of the section: five tables in a row under "Performance indicators"."""
+    plan = bidplan.validate(BID_PLAN, record_ids(), "FRA", [])
+    asked = "## Méthodologie\n(...)\n{{phases}}\n### Équipe et rôles\n(...)\n{{team}}\n### Livrables\n(...)"
+    homes = tables_in(asked)
+    assert homes == {"phases": "", "team": "Équipe et rôles"}
+    filled = bidplan.fill("Avant.\n### Équipe et rôles [R-02]\nQui fait quoi.\n\n### Livrables\nCe qui est remis.", plan, "FRA", homes)
+    assert filled.index("Qui fait quoi.") < filled.index("| Nom |") < filled.index("### Livrables")
+    named = bidplan.fill("### Équipe et rôles\n{{bid_plan:team}}\nQui fait quoi.", plan, "FRA", {"team": "Équipe et rôles"})
+    assert named.count("| Nom |") == 1 and "{{" not in named  # the writer sometimes names the plan too
+    assert bidplan.fill("### Livrables\nCe qui est remis.", plan, "FRA", homes).rstrip().endswith("|")  # no such heading: at the end
+
+
+@pytest.mark.parametrize("title", ["", "R-04", "[R-04]"])
+def test_a_part_returned_without_a_title_gets_no_empty_heading(title):
+    text = _sections({"sections": [{"title": "Method", "text": "We start with an inventory."},
+                                   {"title": title, "text": "**Access.** Named accounts only."}]}, ["Method"])
+    assert text.count("#") == 2 and "Named accounts only." in text
+    assert ("[R-04]" in text) == ("R-04" in title)  # the answer keeps its tag
+
+
+def test_a_requirement_the_researcher_left_out_is_asked_for():
+    """Left out, it became a gap, and the gap a no-go for something the firm does have."""
+    llm, _ = scripted_model(load_gold(TID))
+    original, asked = llm.respond, []
+
+    def respond(messages, tools):
+        message = original(messages, tools)
+        if (call := message["tool_calls"][0]["function"])["name"] == "submit_evidence":
+            rows = json.loads(call["arguments"])["evidence"]
+            asked.append(messages[-1]["content"])
+            call["arguments"] = json.dumps({"evidence": rows[:-1] if len(asked) == 1 else rows[-1:]})
+        return message
+
+    llm.respond = respond
+    result = asyncio.run(run_multi(TID, llm))
+    assert len(asked) == 2 and "left out" in asked[1]
+    assert {m["req_id"]: m["status"] for m in result.matrix} == {m["req_id"]: m["status"] for m in
+                                                                 asyncio.run(run_multi(TID, scripted_model(load_gold(TID))[0])).matrix}
+
+
+def test_a_plan_lost_to_long_thinking_is_asked_for_with_less():
+    llm, _ = scripted_model(load_gold(TID))
+    original, efforts = llm.complete, []
+
+    def complete(messages, *, tools=None, **options):
+        if [t["function"]["name"] for t in tools or []] == ["submit_bid_plan"]:
+            efforts.append(options.get("effort"))
+            if len(efforts) == 1:
+                return replace(original(messages, tools=tools, **options), message={"role": "assistant", "content": ""})
+        return original(messages, tools=tools, **options)
+
+    llm.complete = complete
+    assert asyncio.run(run_multi(TID, llm)).finished and efforts == ["high", "medium"]
+
+
 def test_malformed_writer_output_becomes_a_run_error():
     llm, _ = scripted_model(load_gold(TID))
     original = llm.respond
 
     def respond(messages, tools):
-        if [t["function"]["name"] for t in tools] == ["submit_draft"]:
-            return _call("submit_draft", {"draft": {"unexpected": "object"}})
+        if [t["function"]["name"] for t in tools] == ["submit_sections"]:
+            return _call("submit_sections", {"sections": [{"title": "Méthodologie", "text": {"unexpected": "object"}}]})
         return original(messages, tools)
 
     llm.respond = respond
     result = asyncio.run(run_multi(TID, llm))
-    assert not result.finished and result.error == "writer: draft must contain text"
+    assert not result.finished and result.error == "writer: sections must contain text"
 
 
 def test_reviewer_names_a_certification_promise_as_an_unsupported_promise():
@@ -280,8 +406,10 @@ def test_malformed_characters_left_after_the_last_revision_are_open_issues():
     def always_malformed(messages, tools):  # the writer never repairs the damaged word
         msg = real(messages, tools)
         call = (msg.get("tool_calls") or [{}])[0].get("function", {})
-        if call.get("name") == "submit_draft":
-            call["arguments"] = json.dumps({"draft": json.loads(call["arguments"])["draft"] + "\nLe crit e8re.\n"})
+        if call.get("name") == "submit_sections":
+            written = json.loads(call["arguments"])["sections"]
+            written[0]["text"] += "\n\nLe crit e8re."
+            call["arguments"] = json.dumps({"sections": written})
         return msg
 
     llm.respond = always_malformed
