@@ -14,9 +14,10 @@ from tw.kb import fold
 from tw.verify import CITATION, FIRST_PERSON, NEGATION, REQ_ID, is_matrix, split_sections
 
 ID = r"(?:R-\d{2}|REF-\d{3}|CV-\d{2}|CERT-[A-Z0-9]+|NOCERT-[A-Z0-9]+|MET-\d{3}|PART-\d{2}|FIRM)"
-IDS = rf"{ID}(?:\s*(?:,|;|/|\bet\b|\band\b)?\s*{ID})*"
+IDS = rf"{ID}(?:\s*(?:,|;|/|–|-|\bet\b|\band\b|\bà\b|\bto\b)?\s*{ID})*"
 BRACKETED = re.compile(rf"\s*\[\s*{IDS}\s*\](?:\s*,?\s*\[\s*{IDS}\s*\])*")
-PARENTHESISED = re.compile(rf"\s*\(\s*(?:(?:voir|see|cf\.?|preuves?|evidence)\s*:?\s*)?{IDS}\s*\)")
+# A pointer to records and nothing else: "(REF-003)", "(voir CV-01)", "(liste jointe en CV-08 à CV-12)".
+PARENTHESISED = re.compile(rf"\s*\(\s*(?:(?:\w+\s+){{0,3}}(?:voir|see|cf\.?|preuves?|evidence|en|in)\s*:?\s*)?{IDS}\s*\)")
 # "Addressing R-07." / "Addressing R-04 and R-08." / "Réponse à R-03." at the start of a line.
 ADDRESSING = re.compile(rf"^(\s*(?:[-*]\s+)?)(?:addressing|en réponse à|réponse à|concernant)\s+{IDS}\s*[.:]\s*", re.I | re.M)
 GAP_WORD = re.compile(r"\bgaps?\b", re.I)
@@ -167,7 +168,8 @@ REGISTER = {"certif.": "« certification »"}
 
 # The terms code can replace without the writer: same gender and no elision ("le backlog" -> "le carnet de produit").
 # The others change the words around them ("le monitoring" -> "la supervision") and stay with the writer.
-SAFE_TERMS = [("backlog", r"(?:product )?backlog(?=\s+(?:des?|du|d['’]))(?!\s+de produit)", "carnet"),
+SAFE_TERMS = [("backlog", r"incident\s+backlog|backlog\s+(?:d['’]\s?)?incidents?", "stock d'incidents"),
+              ("backlog", r"(?:product )?backlog(?=\s+(?:des?|du|d['’]))(?!\s+de produit)", "carnet"),
               ("backlog", r"(?:product )?backlog(?:\s+(?:de )?produit)?", "carnet de produit"),
               ("reporting", "reporting", "compte rendu"), ("deliverable", "deliverable", "livrable"),
               ("deliverables", "deliverables", "livrables"), ("dashboard", "dashboard", "tableau de bord")]

@@ -64,6 +64,16 @@ def test_leak_check_finds_every_internal_id_pattern_and_gap(text, found):
     assert leaks(text) == found
 
 
+@pytest.mark.parametrize("line,buyer", [
+    ("Développeurs et support (liste jointe en CV-08 à CV-12) pour la TMA. [CV-08] [R-01]", "Développeurs et support pour la TMA."),
+    ("Équipe web et data (CV-08 à CV-12) pour la TMA.", "Équipe web et data pour la TMA."),
+    ("Team (CV-08 to CV-12), see (evidence: MET-001).", "Team, see."),
+    ("Plateforme (Keycloak, voir REF-007).", "Plateforme (Keycloak, voir REF-007)."),  # more than a pointer: the check stops it
+])
+def test_a_pointer_to_a_range_of_records_is_not_sent_to_the_buyer(line, buyer):
+    assert buyer_text(f"## Méthodologie\n{line}\n", REQS, MATRIX, "FRA") == f"## Méthodologie\n{buyer}\n"
+
+
 def test_a_draft_in_the_wrong_language_is_sent_back():
     state = {"requirements": REQS, "evidence": MATRIX, "language": "ENG"}
     french = "## Methodology\nQuorvelle Conseil propose une méthode et des livrables pour la prestation [MET-001]. [R-01]\n"
@@ -199,7 +209,8 @@ def test_deadline_status_marks_past_notices_as_closed():
 @pytest.mark.parametrize("before, after", [
     ("Le backlog est suivi.", "Le carnet de produit est suivi."),
     ("Le backlog produit et le product backlog.", "Le carnet de produit et le carnet de produit."),
-    ("Un backlog de demandes, un backlog d'incidents.", "Un carnet de demandes, un carnet d'incidents."),
+    ("Un backlog de demandes, un backlog d'incidents.", "Un carnet de demandes, un stock d'incidents."),
+    ("Réduction du backlog incidents de 60 %.", "Réduction du stock d'incidents de 60 %."),
     ("Un reporting mensuel et un Reporting d'activité.", "Un compte rendu mensuel et un Compte rendu d'activité."),
     ("Equipe projet, SECURITE et reversibilité.", "Équipe projet, SÉCURITÉ et réversibilité."),
     ("Carnet de produit (backlog).", "Carnet de produit (backlog)."),  # an accepted gloss stays
