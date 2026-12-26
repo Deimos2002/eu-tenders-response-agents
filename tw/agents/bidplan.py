@@ -11,7 +11,7 @@ import re
 
 from tw.agents.contracts import object_list
 from tw.buyer import ANGLICISMS, admissions, symbols, without_ids
-from tw.kb import fold, get_record, in_language, known_certifications, record_ids
+from tw.kb import fold, get_record, in_language, record_ids, unavailable
 from tw.verify import names_certification
 
 SYSTEM = """You are the bid manager of Quorvelle Conseil (a fictional IT consulting firm). Before the proposal is written, you
@@ -107,9 +107,9 @@ def approved_figures(asked: str) -> set[tuple[str, str]]:
 
 def validate(raw: dict, known: set[str], language: str, blockers: list[dict], asked: str = "") -> dict:
     """The model's rows as short strings without internal ids. Dropped: a person or a reference that is not in the
-    knowledge base, a row that tells the buyer about a certification the firm lacks, and a promise in figures that
+    knowledge base, a row that tells the buyer about a certification or a service the firm lacks, and a promise in figures that
     nobody approved ("99.8%", "in 2 minutes")."""
-    lacking = [name for name, held in known_certifications().items() if not held and any(name in b["detail"] for b in blockers)]
+    banned = unavailable(blockers)
     promised = re.search(r"(?:disponibilit|availability)[^.]*\d+(?:[.,]\d+)? ?%", fold(asked))  # the tender sets the figure
     plan = {}
     for key in TOOL["function"]["parameters"]["properties"]:
@@ -123,7 +123,7 @@ def validate(raw: dict, known: set[str], language: str, blockers: list[dict], as
         if key in ("indicators", "service_levels"):
             rows = [r for r in rows if figures(text[id(r)]) <= approved_figures(asked)]
         plan[key] = [r for r in rows if (not id_key or r.get(id_key) in known) and not admissions(text[id(r)])
-                     and not any(names_certification(text[id(r)], name) for name in lacking)]
+                     and not any(names_certification(text[id(r)], name) for name in banned)]
     return plan
 
 

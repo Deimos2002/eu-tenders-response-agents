@@ -30,7 +30,7 @@ from tw.agents import bidplan
 from tw.agents.baseline import RunResult
 from tw.agents.contracts import TOKEN_BUDGET, object_list, string_list
 from tw.hub import all_servers, connect
-from tw.kb import fold, known_certifications, record_ids
+from tw.kb import fold, record_ids, unavailable
 from tw.kb import in_language as kb_in_language
 from tw.llm import LLMError, price
 from tw.mcp_servers import compliance, tenders
@@ -449,7 +449,7 @@ def buyer_issues(draft: str, state: State) -> list[str]:
     # The generated matrix quotes the buyer's own wording: only the firm's prose is held to these two checks.
     prose = "\n".join(h + b for h, b in buyer.split_sections(text) if not buyer.is_matrix(h))
     if named := lacking_named(prose, state):
-        issues.append(f"The firm does not hold {', '.join(named)}: the bid manager handles it. Never mention it, not even as a partner's.")
+        issues.append(f"The firm does not have {', '.join(named)}: the bid manager handles it. Never mention it, not even as a partner's.")
     issues += [f'The buyer would read that the firm falls short; remove it (the bid manager sees blockers apart): "{a[:160]}"'
                for a in buyer.admissions(prose)]
     wording = " ".join(r["text"] for r in state.get("requirements", []))
@@ -459,9 +459,8 @@ def buyer_issues(draft: str, state: State) -> list[str]:
 
 
 def lacking_named(text: str, state: State) -> list[str]:
-    """Certifications that block the bid and that the text brings up all the same."""
-    blocking = " ".join(b["detail"] for b in (state.get("decision") or {}).get("blockers", []) if b["kind"] == "certification")
-    return [name for name, held in known_certifications().items() if not held and name in blocking and names_certification(text, name)]
+    """Certifications and services that block the bid and that the text brings up all the same."""
+    return [name for name in unavailable((state.get("decision") or {}).get("blockers", [])) if names_certification(text, name)]
 
 
 def paragraph_issues(paragraph: str, state: State) -> list[str]:

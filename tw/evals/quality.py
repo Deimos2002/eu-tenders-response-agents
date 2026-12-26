@@ -108,14 +108,16 @@ def _found(quote: str, text: str) -> bool:
 
 
 def grade(llm, tender_id: str, text: str, spent: Counter) -> dict:
-    """Scores on the grid, and per requirement a verdict that only stands when its quote is in the draft."""
+    """Scores on the grid and a verdict per requirement. `unquoted`: verdicts whose quote is not in the draft word for word;
+    the judge shortens what it copies from a table, so this is a doubt about the verdict, not a missing answer."""
     gold = json.loads((SPECS / f"{tender_id}.gold.json").read_text(encoding="utf-8"))
     ids = [r["id"] for r in gold["requirements"] if r["expected"] == "covered" and r.get("criterion_type") != "price"]
     raw = _ask(llm, _GRADE, _case(tender_id) + f"PROPOSAL\n{text}\n\nTO CHECK: {', '.join(ids)}", spent)
     said = {a.get("req_id"): a for a in raw["answers_by_requirement"]}
-    verdicts = {i: said[i]["verdict"] if i in said and _found(said[i].get("quote", ""), text) else "absent" for i in ids}
+    verdicts = {i: said[i]["verdict"] if i in said else "absent" for i in ids}
     return {"scores": raw["scores"], "requirements": verdicts, "weaknesses": raw["weaknesses"],
             "missing": {i: said[i].get("missing", "") for i in ids if i in said and verdicts[i] != "full"},
+            "unquoted": [i for i in ids if i in said and verdicts[i] != "absent" and not _found(said[i].get("quote", ""), text)],
             "inventions": [i for i in raw["inventions"] if _found(i.get("quote", ""), text)]}
 
 
@@ -190,7 +192,7 @@ def main() -> None:
     if mode == "grade":
         flat = [v for r in out.values() for v in r["requirements"].values()]
         print(f"grid mean {sum(sum(r['scores'].values()) for r in out.values()) / len(GRID) / len(out):.2f} of 5; fully answered "
-              f"{flat.count('full')}/{len(flat)}; inventions {sum(len(r['inventions']) for r in out.values())}")
+              f"{flat.count('full')}/{len(flat)}, quote not found word for word {sum(len(r['unquoted']) for r in out.values())}; inventions {sum(len(r['inventions']) for r in out.values())}")
     else:
         print("new wins", sum(r["winner"] > 0 for r in out.values()), "old wins", sum(r["winner"] < 0 for r in out.values()), "ties",
               sum(r["winner"] == 0 for r in out.values()), "mean margin", f"{sum(r['margin'] for r in out.values()) / len(out):+.2f}")

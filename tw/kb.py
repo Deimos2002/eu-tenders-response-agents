@@ -66,6 +66,15 @@ def known_certifications(kb: dict | None = None) -> dict[str, bool]:
     return known
 
 
+def unavailable(blockers: list[dict]) -> list[str]:
+    """What the blockers name that the firm neither has nor may promise through a partner: a certification it does not
+    hold, or a service it does not do. shortcut: a service is found by its acronym or hours ("SOC", "24/7"), so one with
+    neither is missed; list its names in the knowledge base when a firm needs that."""
+    services = [a for s in load_kb()["firm"]["does_not_do"] for a in re.findall(r"24/7|(?<=\()[A-Z]+(?=\))", s)]
+    names = [name for name, held in known_certifications().items() if not held] + services
+    return [n for n in names if any(n in b["detail"] for b in blockers)]
+
+
 def fold(text: str) -> str:
     text = unicodedata.normalize("NFKD", text.lower())
     return "".join(c for c in text if not unicodedata.combining(c))

@@ -42,13 +42,13 @@ def test_an_answer_without_a_winner_is_asked_again_once():
         compare(Judge(cut, cut), TID, "old", "new", Counter())
 
 
-def test_a_verdict_without_its_quote_in_the_draft_is_absent():
+def test_a_verdict_without_its_quote_in_the_draft_is_flagged():
     text = "Le plan de réversibilité est remis à M3."
     answers = [{"req_id": "R-03", "quote": "plan de réversibilité est remis", "missing": "", "verdict": "full"},
                {"req_id": "R-04", "quote": "un accord signé au titre de l'article 28", "missing": "", "verdict": "full"}]
     res = grade(Judge({"answers_by_requirement": answers, "inventions": [{"quote": "absent du texte", "why": "x"}], "weaknesses": [],
                        "scores": dict.fromkeys(GRID, 3)}), TID, text, Counter())
-    assert res["requirements"]["R-03"] == "full" and res["requirements"]["R-04"] == "absent" and res["inventions"] == []
+    assert res["requirements"]["R-03"] == "full" and "R-04" in res["unquoted"] and "R-03" not in res["unquoted"] and res["inventions"] == []
 
 
 def test_the_control_drafts_are_worse_in_a_known_way():

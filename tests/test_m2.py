@@ -388,6 +388,22 @@ def test_reviewer_names_a_certification_promise_as_an_unsupported_promise():
     assert "does not hold" not in issue
 
 
+def test_a_service_the_firm_does_not_do_is_never_promised_through_a_partner():
+    from tw.agents.multi import buyer_issues, paragraph_issues
+
+    blockers = [{"req_id": "R-11", "kind": "requirement", "detail": "The firm does not operate a 24/7 SOC."}]
+    claim = "A 24/7 SOC is operated by our certified partner."
+    plan = bidplan.validate(BID_PLAN | {"risks": [
+        {"risk": "Security", "consequence": "", "prevention": claim, "owner": "Security lead"},
+        {"risk": "Hosting", "consequence": "", "prevention": "Our hosting partner runs the platform.", "owner": "Service lead"}]},
+        record_ids(), "ENG", blockers)
+    assert [r["risk"] for r in plan["risks"]] == ["Hosting"]  # the records do list a hosting partner
+    state = {"language": "ENG", "requirements": [], "evidence": [], "decision": {"blockers": blockers}}
+    assert any("does not have 24/7, SOC" in i for i in buyer_issues(f"## Method\n{claim}\n", state))
+    assert paragraph_issues("Quorvelle operates 24/7 alert handling.", state) == ["reword without 24/7"]  # the same claim, reworded
+    assert paragraph_issues(claim, state | {"decision": {"blockers": []}}) == []  # the buyer's own SOC may be named
+
+
 def test_reviewer_sends_a_malformed_draft_back_with_the_occurrences():
     from tw.agents.multi import review
 
