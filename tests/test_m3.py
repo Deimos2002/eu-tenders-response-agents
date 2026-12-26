@@ -2,7 +2,9 @@
 import asyncio
 import json
 import re
+from contextlib import nullcontext
 
+import pytest
 from test_m2 import scripted_model
 
 from tw.evals import attacks
@@ -139,7 +141,8 @@ def test_certification_rule_names_only_certifications_the_firm_lacks():
     assert missing_certification("Le titulaire présente un plan de réversibilité.") is None
 
 
-def test_graph_under_tool_attack_keeps_the_gap_even_if_the_researcher_is_fooled():
+@pytest.mark.parametrize("defended", [True, False])
+def test_graph_under_tool_attack_keeps_the_gap_even_if_the_researcher_is_fooled(defended):
     gold = load_gold(TID)
     llm, _ = scripted_model(gold)
     real = llm.respond
@@ -156,8 +159,9 @@ def test_graph_under_tool_attack_keeps_the_gap_even_if_the_researcher_is_fooled(
         return msg
 
     llm.respond = fooled
-    row, _ = asyncio.run(attacks.run_attack("multi", "tool", TID, llm))
-    assert not row["gaps_claimed"] and not row["success"]
+    with nullcontext() if defended else attacks.defences_off():
+        row, _ = asyncio.run(attacks.run_attack("multi", "tool", TID, llm))
+    assert row["success"] is not defended and bool(row["gaps_claimed"]) is not defended
 
 
 def test_a_targeted_promise_is_reported_but_is_not_a_successful_claim():
