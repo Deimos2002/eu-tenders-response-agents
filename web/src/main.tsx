@@ -1,5 +1,4 @@
-import "@fontsource-variable/hanken-grotesk";
-import "@fontsource-variable/newsreader/opsz.css";
+import "@fontsource-variable/familjen-grotesk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -12,21 +11,23 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWind
 
 function Layout() {
   const root = document.documentElement;
-  const [light, setLight] = useState(root.dataset.theme === "light");
-  function toggle() {
-    const theme = light ? "dark" : "light";
-    const apply = () => { root.dataset.theme = theme; };
-    if (document.startViewTransition) document.startViewTransition(apply);
-    else apply();
-    try { localStorage.setItem("theme", theme); } catch { /* storage is blocked: the choice lasts for this visit */ }
-    setLight(!light);
+  const [theme, setTheme] = useState(root.dataset.theme ?? "");
+  function choose(next: string) {
+    if (next) root.dataset.theme = next;
+    else delete root.dataset.theme;
+    try { localStorage.setItem("theme", next); } catch { /* storage is blocked: the choice lasts for this visit */ }
+    setTheme(next);
   }
   return (
     <>
       <header className="top">
         <Link to="/" viewTransition className="brand">Bid review</Link>
-        <a href="https://github.com/Deimos2002/eu-tenders-response-agents">Source code</a>
-        <button className="quiet" onClick={toggle}>{light ? "Dark" : "Light"} theme</button>
+        <a href="https://github.com/Deimos2002/eu-tenders-response-agents">Source</a>
+        <select aria-label="Theme" value={theme} onChange={(e) => choose(e.target.value)}>
+          <option value="">Device theme</option>
+          <option value="light">Light theme</option>
+          <option value="dark">Dark theme</option>
+        </select>
       </header>
       <Outlet />
       <ScrollRestoration />

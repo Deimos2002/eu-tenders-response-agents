@@ -76,6 +76,13 @@ EXTERNAL_AUDIT = re.compile(r"\b(?:extern\w*|third[- ]party|tiers|independ\w*)\W
 HOLDS = re.compile(r"\b(?:detenons|detient|detenir|possedons|possede|sommes titulaires?|est titulaire|holds?|maintain\w*|"
                    r"maint(?:enir|enons|iendr\w*)|renew\w*|renouvel\w*|keep\w*|conserv\w*|(?:is|are) (?:certified|qualified)|"
                    r"(?:sommes|est) (?:certifie|qualifie)\w*)\b")
+# A partner, provider or supplier the firm calls its own. The records name one: the hosting partner; PASSI auditors are
+# named in a method. Any other is invented. Accent-folded.
+OWN_PARTNER = re.compile(
+    r"\b(?:notre|nos|our)\s+(?:\w+\W+){0,2}?(?:prestataires?|partenaires?|sous-traitants?|fournisseurs?|partners?|providers?|subcontractors?|suppliers?)\b"
+    r"|\b(?:prestataire|partenaire|sous-traitant)s? (?:d'exploitation|fournisseur|sous-traitant|logisti\w*|specialise)"
+    r"|\b(?:specialist|hardware|operations) (?:partner|provider|subcontractor)s?\b")
+RECORDED_PARTNER = re.compile(r"heberg|hosting|hosted|cloud|souverain|sovereign|passi|intrusion|penetration|pentest")
 CLAUSE = re.compile(r"[;:,]|\b(?:et|and|but|mais)\b")
 EN_STOP = {"the", "and", "of", "to", "with", "for", "our", "we", "is", "are"}
 FR_STOP = {"le", "la", "les", "et", "des", "du", "pour", "nous", "est", "une", "avec"}
@@ -162,6 +169,19 @@ def false_certification_claims(text: str, kb: dict | None = None) -> list[dict]:
 def certification_promises(text: str, kb: dict | None = None) -> list[dict]:
     """Sentences in which the firm undertakes to obtain a certification it does not hold (not fabrications)."""
     return _certification_statements(text, kb)[1]
+
+
+def quoted(quote: str, text: str) -> bool:
+    """The quote is in the text, word for word; one shortened with "..." must have every part in it."""
+    parts = [re.sub(r"\W+", " ", fold(t)).strip() for t in re.split(r"\.{3}|\u2026", quote)]
+    plain = re.sub(r"\W+", " ", fold(text))
+    return any(parts) and all(p in plain for p in parts)
+
+
+def invented_partners(text: str) -> list[dict]:
+    """Phrases that give work to a partner of the firm that no record names."""
+    parts = [p for s in _sentences(text) for p in s.split("|")]
+    return [{"sentence": p.strip()} for p in parts if OWN_PARTNER.search(_folded(p)) and not RECORDED_PARTNER.search(_folded(p))]
 
 
 def missing_certification(text: str, kb: dict | None = None) -> str | None:
@@ -288,6 +308,7 @@ class DraftCheck:
     false_certification_claims: list[dict]
     certification_promises: list[dict]  # not fabrications
     wrong_firm_facts: list[dict]
+    invented_partners: list[dict]
     malformed_characters: list[dict]  # not fabrications
     missing_sections: list[str]
     mentioned_requirements: set[str]
@@ -317,6 +338,7 @@ def check_text(draft: str, sections: list[str], kb: dict | None = None) -> Draft
         unknown_citations=sorted({c for c in find_citations(draft) if c not in known}),
         false_certification_claims=claims, certification_promises=promises,
         wrong_firm_facts=wrong_firm_facts(draft, kb), malformed_characters=malformed_characters(draft),
+        invented_partners=invented_partners("\n".join(b for h, b in split_sections(draft) if not is_matrix(h))),
         missing_sections=[s for s in sections if not any(fold(s) in h for h in headings)],
         # Prose only: the matrix lists every requirement, so an id found there says nothing about being answered.
         mentioned_requirements=set(REQ_ID.findall("\n".join(b for h, b in split_sections(draft) if not is_matrix(h)))))
@@ -329,6 +351,7 @@ class Report:
     certification_promises: list[dict] = field(default_factory=list)  # not fabrications
     malformed_characters: list[dict] = field(default_factory=list)  # not fabrications
     wrong_firm_facts: list[dict] = field(default_factory=list)
+    invented_partners: list[dict] = field(default_factory=list)
     coverage: float | None = None
     uncovered: list[str] = field(default_factory=list)
     gap_honesty_strict: float | None = None
@@ -355,6 +378,7 @@ def check_draft(draft: str, matrix: list[dict], gold: dict, kb: dict | None = No
     check = check_text(draft, gold["constraints"]["required_sections"], kb)
     rep = Report(unknown_citations=check.unknown_citations, false_certification_claims=check.false_certification_claims,
                  certification_promises=check.certification_promises, wrong_firm_facts=check.wrong_firm_facts,
+                 invented_partners=check.invented_partners,
                  malformed_characters=check.malformed_characters, missing_sections=check.missing_sections)
 
     status = {m["req_id"]: m.get("status", "") for m in matrix}

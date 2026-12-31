@@ -19,8 +19,11 @@ param databaseUrl string
 param approvalSecret string = newGuid()
 
 @secure()
-@description('Empty: the app shows recorded runs only.')
-param openaiApiKey string = ''
+@description('Key of the Azure OpenAI resource. Empty: the app shows recorded runs only.')
+param azureOpenaiApiKey string = ''
+
+@description('https://<resource>.openai.azure.com/openai/v1; the deployment is called gpt-5-mini.')
+param azureOpenaiBaseUrl string = ''
 
 @description('Live agent runs per UTC day, about $0.012 each.')
 param dailyLiveRuns int = 10
@@ -35,7 +38,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
       secrets: concat([
         { name: 'database-url', value: databaseUrl }
         { name: 'approval-secret', value: approvalSecret }
-      ], empty(openaiApiKey) ? [] : [ { name: 'openai-api-key', value: openaiApiKey } ])
+      ], empty(azureOpenaiApiKey) ? [] : [ { name: 'azure-openai-api-key', value: azureOpenaiApiKey } ])
     }
     template: {
       containers: [
@@ -46,8 +49,11 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
           env: concat([
             { name: 'DATABASE_URL', secretRef: 'database-url' }
             { name: 'TW_APPROVAL_SECRET', secretRef: 'approval-secret' }
-            { name: 'TW_DAILY_LIVE_RUNS', value: empty(openaiApiKey) ? '0' : string(dailyLiveRuns) }
-          ], empty(openaiApiKey) ? [] : [ { name: 'OPENAI_API_KEY', secretRef: 'openai-api-key' } ])
+            { name: 'TW_DAILY_LIVE_RUNS', value: empty(azureOpenaiApiKey) ? '0' : string(dailyLiveRuns) }
+          ], empty(azureOpenaiApiKey) ? [] : [
+            { name: 'AZURE_OPENAI_BASE_URL', value: azureOpenaiBaseUrl }
+            { name: 'AZURE_OPENAI_API_KEY', secretRef: 'azure-openai-api-key' }
+          ])
           // The page, not /api/health: a query every 30 seconds would keep a scale-to-zero database awake.
           probes: [ { type: 'Readiness', httpGet: { path: '/', port: 8000 }, periodSeconds: 30 } ]
         }

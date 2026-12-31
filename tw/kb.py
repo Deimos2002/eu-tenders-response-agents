@@ -75,6 +75,11 @@ def unavailable(blockers: list[dict]) -> list[str]:
     return [n for n in names if any(n in b["detail"] for b in blockers)]
 
 
+def public_records(kb: dict | None = None) -> str:
+    """Every record an agent may see, one per line: the only truth about the firm."""
+    return "\n".join(json.dumps(r, ensure_ascii=False) for r in _records(kb or load_kb()).values())
+
+
 def fold(text: str) -> str:
     text = unicodedata.normalize("NFKD", text.lower())
     return "".join(c for c in text if not unicodedata.combining(c))

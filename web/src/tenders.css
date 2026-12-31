@@ -1,0 +1,74 @@
+/* The tenders screen: one folder per missing thing, the tenders are the sheets inside. */
+.desk { max-width: 1240px; margin: auto; padding: 24px 20px 130px; font-size: 17px; line-height: 1.4; }
+.desk h1 { max-width: 40ch; margin-bottom: 8px; font-size: clamp(1.55rem, 1.1rem + 2vw, 2.5rem); line-height: 1.12; text-wrap: balance; }
+.desk h1 span { display: block; }
+.desk h1:focus { outline: 0; }
+.desk h2 { margin-bottom: 12px; font-size: 1.3rem; line-height: 1.25; }
+.desk h3 { margin: 0; font-size: 1.12rem; line-height: 1.2; overflow-wrap: anywhere; }
+.desk ul { list-style: none; padding: 0; }
+.desk input { width: 100%; max-width: 620px; min-height: 48px; margin: 20px 0 28px; padding: 8px 14px; border: 1.5px solid var(--ink); border-radius: 0; background: var(--sheet); }
+.desk input::placeholder { color: var(--dim); opacity: 1; }
+.desk .foot { max-width: 70ch; margin-top: 40px; font-size: 0.84rem; }
+.desk .hint { margin: -6px 0 12px; }
+.problem { margin-bottom: 20px; padding: 12px 14px; border: 2px dashed var(--miss); }
+.link { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.act { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--bg); font-weight: 600; text-align: center; }
+.act.plain { background: none; color: var(--ink); }
+.act:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+
+.board { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 9fr); gap: 32px 36px; align-items: start; }
+.board > :only-child { grid-column: 1 / -1; }
+.held { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 20px; align-items: start; }
+.held .pile:first-child { grid-row: span 2; }
+.pile { --fold: var(--folder); --on: var(--ink); position: relative; min-width: 0; padding-top: 14px; }
+.pile.ready { --fold: var(--ok); --on: var(--onok); }
+.pile + .pile.ready { margin-top: 22px; }
+.pile::before { content: ""; position: absolute; top: 0; left: 0; width: 46%; height: 16px; background: var(--fold); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 100%, 0 100%); }
+.pile > div { padding: 12px 12px 14px; background: var(--fold); color: var(--on); }
+.pile :focus-visible { outline-color: currentColor; }
+.pile header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.count { font-size: 1.9rem; line-height: 1; font-weight: 700; }
+.pile ul { margin-top: 10px; color: var(--ink); }
+.pile li { position: relative; margin-top: -1.5px; border: 1.5px solid var(--ink); background: var(--bg); }
+.pile.ready li { background: var(--sheet); }
+.pile li > :first-child { display: block; width: 100%; min-height: 44px; padding: 6px 12px 7px; line-height: 1.2; overflow-wrap: anywhere; }
+.pile li > button:hover:not(:disabled) strong, .live:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+.pile li > button:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; }
+.pile li strong { font-weight: 600; }
+.pile li span { display: block; margin-top: 2px; font-size: 0.84rem; }
+.live { min-height: 44px; padding: 0 12px; font-size: 0.84rem; text-decoration: underline; text-underline-offset: 3px; }
+.slot { display: block; width: 100%; min-height: 44px; margin-top: 10px; padding: 9px 12px; border: 2px dashed var(--miss); color: var(--miss); font-weight: 700; line-height: 1.2; }
+.slot:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pile .link { margin-right: 20px; }
+.pile .phone { display: none; }
+
+.bar { position: fixed; inset: auto 0 0; z-index: 2; display: flex; gap: 10px 20px; align-items: center; padding: 10px max(20px, calc((100% - 1200px) / 2)); border-top: 2px solid var(--ink); background: var(--sheet); }
+.bar p { margin-right: auto; overflow-wrap: anywhere; }
+.toast { position: fixed; left: 50%; bottom: 84px; z-index: 3; display: flex; gap: 16px; align-items: center; width: max-content; max-width: calc(100vw - 24px); padding: 4px 8px 4px 18px; background: var(--ink); color: var(--bg); translate: -50% 0; }
+.toast button { min-height: 44px; padding: 0 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.toast :focus-visible { outline-color: var(--bg); outline-offset: -4px; }
+
+.effect { display: grid; gap: 16px; margin-top: 10px; }
+.effect p { margin: 0; }
+.desk .effect ul { padding-left: 20px; list-style: disc; }
+.effect h3 { margin-bottom: 4px; }
+.ask { padding: 12px 14px; border: 2px dashed var(--miss); }
+.ask q { display: block; margin-top: 6px; }
+.choice { position: sticky; bottom: -28px; display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: -28px; padding: 10px 0 28px; background: var(--sheet); }
+.units { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+.units i { width: 18px; height: 14px; border: 1.5px solid var(--ink); }
+.units .yes { border-color: var(--ok); background: var(--ok); }
+
+@media (max-width: 1000px) {
+  .board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .held { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .desk { padding: 18px 16px 160px; }
+  .board { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .pile:not(.shown) :is(ul, .rest) { display: none; }
+  .pile .phone { display: inline-flex; }
+  .bar { flex-wrap: wrap; padding: 8px 16px 10px; }
+  .bar p, .bar .act { width: 100%; }
+  .toast { bottom: 118px; }
+}

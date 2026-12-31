@@ -22,10 +22,12 @@ tools, and what prompt injection can make each of them do.
 
 **[Try the live review app](https://tenders-demo.ashyisland-fb3eded8.italynorth.azurecontainerapps.io)**: recorded drafts, no sign-up. Live agent runs are off. Every sample tender is past its deadline and is labelled as an archived example.
 
-![The review app: requirements on the left, the draft in the middle with the matching passage highlighted, its evidence on the right](docs/img/review.png)
+![The tender list: what the firm can bid on, and a folder for each thing that stops the others](docs/img/tenders.png)
+
+![One tender: each answer of the draft beside what the firm's records say](docs/img/review.png)
 
 FastAPI, PostgreSQL, React and TypeScript around a LangGraph workflow. Run it with `docker compose up --build`
-and open http://localhost:8000; no API key is needed for the 24 recorded drafts.
+and open http://localhost:8000; no API key is needed for the 24 recorded tenders.
 
 ## The problem
 
@@ -73,10 +75,28 @@ injection suite measure how well each design holds up.
 
 ## Results
 
-### Current recorded drafts (December 2026)
+### Is it the firm's work, and can it prove what it writes? (31 December 2026)
 
-The 24 drafts the review app opens were regenerated on 26 December 2026 with the current graph, on `gpt-5-mini`
-through an Azure OpenAI deployment. Scored with the deterministic checks against the gold labels, no model calls:
+Two checks were added after the drafts below turned out to sell work the firm does not do, such as radar maintenance. Before
+writing, the graph judges whether the contract is the firm's kind of work, and writes nothing when it is not. After writing, it
+looks for claims about the firm that no record supports. Compared with answers written by hand beforehand
+(`python -m tw.evals.judgement`, `gpt-5-mini` on Azure OpenAI):
+
+| | Result |
+|---|---:|
+| Work that is not the firm's, judged fully the firm's | 0 of 24 |
+| Fit judged as the hand-written answer | 21 of 24 |
+| Known false claims caught (without the model: 3) | 7 of 9 |
+| Known true claims flagged | 0 of 5 |
+| Claims without proof in the 18 tenders drafted, before and after | 63, 43 |
+
+The prompt was adjusted once on these same tenders, so new tenders may score lower. The last row is the checker's own count, and
+part of what it flags is harmless detail, such as a deadline offered for the contract. The app opens 18 drafts (17 written with
+these checks, one kept from 26 December because the new text left out a requirement) and 6 tenders marked as not the firm's work.
+
+### Recorded drafts of 26 December 2026
+
+These are the 24 drafts from before those checks, on `gpt-5-mini` through an Azure OpenAI deployment. Scored with the deterministic checks against the gold labels, no model calls:
 
 | | Test split (19) | All 24 |
 |---|---:|---:|
@@ -335,7 +355,7 @@ servers it is allowed to use.
 
 ## Getting started
 
-You need Python 3.12. Tests run offline; running the agents needs an OpenAI API key or an Azure OpenAI deployment.
+You need Python 3.12. Tests run offline; running the agents needs an Azure OpenAI deployment.
 
 ```bash
 git clone https://github.com/Deimos2002/eu-tenders-response-agents.git
@@ -343,7 +363,7 @@ cd eu-tenders-response-agents
 python -m venv .venv
 .venv/Scripts/python -m pip install -e ".[dev]"      # on macOS/Linux: .venv/bin/python
 .venv/Scripts/python -m pytest -q                    # offline tests, no API key
-cp .env.example .env                                 # add OPENAI_API_KEY (or the Azure settings) to run the agents
+cp .env.example .env                                 # add the Azure OpenAI address and key to run the agents
 .venv/Scripts/python -m tw.evals.run --agent multi --split dev
 ```
 
@@ -356,10 +376,9 @@ All settings are environment variables, read from `.env` (template: [`.env.examp
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `OPENAI_API_KEY` | Key for the agents' model with `TW_PROVIDER=openai` | none |
-| `TW_PROVIDER`, `TW_MODEL` | Model provider (`openai`, `azure`, `mistral`, `groq`) and model name; with `azure`, `TW_MODEL` is the deployment name | `openai`, `gpt-5-mini` |
+| `TW_PROVIDER`, `TW_MODEL` | Model provider (`azure`, `openai`, `mistral`, `groq`) and model name; with `azure`, `TW_MODEL` is the deployment name | `azure`, `gpt-5-mini` |
 | `AZURE_OPENAI_BASE_URL`, `AZURE_OPENAI_API_KEY` | Azure OpenAI v1 endpoint (`https://<resource>.openai.azure.com/openai/v1`) and key, for `TW_PROVIDER=azure` | none |
-| `MISTRAL_API_KEY`, `GROQ_API_KEY` | Keys for the other providers | none |
+| `OPENAI_API_KEY`, `MISTRAL_API_KEY`, `GROQ_API_KEY` | Keys for the other providers | none |
 | `TW_REASONING_EFFORT` | Reasoning effort for OpenAI and Azure OpenAI reasoning models (billed as output tokens) | `low` |
 | `COMPLIANCE_API_URL` | EU Compliance Copilot API used by the `compliance` server; empty switches the tool off (as in the published runs) | empty (tool off) |
 | `TW_APPROVAL_SECRET` | HMAC secret for approval tokens | random key in `.cache/approval.key` |
@@ -400,6 +419,7 @@ Command line:
 |---|---|
 | Draft and score responses | `python -m tw.evals.run --agent multi\|baseline --split dev\|test\|all [--limit N]` |
 | Selected tenders | `python -m tw.evals.run --agent multi --tenders 450105-2026,465096-2026` |
+| Compare the fit and claim checks with hand-written answers | `python -m tw.evals.judgement [--free]` |
 | Injection suite | `python -m tw.evals.attacks [--agents ...] [--attacks spec,tool,record] [--tenders ...]` |
 | Re-score saved runs with the current checker (no model calls) | `python -m tw.evals.rescore results/<agent>/<run> ...` |
 | Re-pin tool descriptions after changing a tool | `python -m tw.hub pin` |
@@ -430,8 +450,7 @@ az deployment group create -g <resource group> -f infra/main.bicep \
 
 To roll out a new image on an app that is already deployed:
 `az containerapp update -g <resource group> -n <app name> --image ghcr.io/deimos2002/eu-tenders-response-agents:<commit sha>`.
-The template passes `openaiApiKey` to the app; the Azure OpenAI provider is configured with environment variables
-and is not in the template.
+Pass `azureOpenaiBaseUrl` and `azureOpenaiApiKey` to allow live agent runs; without a key the app shows recorded runs only.
 
 Configure `COMPLIANCE_API_URL`
 to use your own compliance service; the tool is disabled by default. Read-only MCP

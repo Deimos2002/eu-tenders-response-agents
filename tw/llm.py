@@ -267,5 +267,5 @@ class ScriptedLLM:
 
 def from_env() -> ChatLLM:
     load_dotenv()
-    return ChatLLM(os.environ.get("TW_PROVIDER", "openai"), os.environ.get("TW_MODEL", "gpt-5-mini"),
+    return ChatLLM(os.environ.get("TW_PROVIDER", "azure"), os.environ.get("TW_MODEL", "gpt-5-mini"),
                    cache=SqliteCache(), cache_only=os.environ.get("TW_CACHE_ONLY", "") == "1")

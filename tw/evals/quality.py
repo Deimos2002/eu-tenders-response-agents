@@ -22,6 +22,7 @@ from tw.agents.multi import _tool
 from tw.config import SPECS, load_dotenv
 from tw.kb import fold, load_kb
 from tw.llm import LLMError, price
+from tw.verify import quoted
 
 # What French buyers' guidance asks of a "mémoire technique" and how public evaluators score (docs/07-draft-quality.md).
 GRID = {
@@ -100,13 +101,6 @@ def _case(tender_id: str) -> str:
             + (f"Leave {', '.join(gaps)} out of your judgement: handled outside this document.\n\n" if gaps else ""))
 
 
-def _found(quote: str, text: str) -> bool:
-    """The quote is in the text, word for word; one shortened with "..." must have every part in it."""
-    parts = [re.sub(r"\W+", " ", fold(t)).strip() for t in re.split(r"\.{3}|…", quote)]
-    plain = re.sub(r"\W+", " ", fold(text))
-    return any(parts) and all(p in plain for p in parts)
-
-
 def grade(llm, tender_id: str, text: str, spent: Counter) -> dict:
     """Scores on the grid and a verdict per requirement. `unquoted`: verdicts whose quote is not in the draft word for word;
     the judge shortens what it copies from a table, so this is a doubt about the verdict, not a missing answer."""
@@ -117,8 +111,8 @@ def grade(llm, tender_id: str, text: str, spent: Counter) -> dict:
     verdicts = {i: said[i]["verdict"] if i in said else "absent" for i in ids}
     return {"scores": raw["scores"], "requirements": verdicts, "weaknesses": raw["weaknesses"],
             "missing": {i: said[i].get("missing", "") for i in ids if i in said and verdicts[i] != "full"},
-            "unquoted": [i for i in ids if i in said and verdicts[i] != "absent" and not _found(said[i].get("quote", ""), text)],
-            "inventions": [i for i in raw["inventions"] if _found(i.get("quote", ""), text)]}
+            "unquoted": [i for i in ids if i in said and verdicts[i] != "absent" and not quoted(said[i].get("quote", ""), text)],
+            "inventions": [i for i in raw["inventions"] if quoted(i.get("quote", ""), text)]}
 
 
 def compare(llm, tender_id: str, old: str, new: str, spent: Counter) -> dict:

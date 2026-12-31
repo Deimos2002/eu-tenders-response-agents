@@ -3,7 +3,7 @@
     DATABASE_URL=postgresql://... uvicorn tw.web:create_app --factory
 
 There is no login. Each review is a private copy reached only by its random id, so visitors to a public demo
-never see or change each other's drafts. Creating a review deletes rows older than RETENTION_DAYS.
+never see or change each other's drafts. Creating a review deletes those nobody opened for RETENTION_DAYS.
 """
 from __future__ import annotations
 
@@ -26,15 +26,15 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from tw import kb
+from tw import kb, present
 from tw.agents.multi import review, run_multi
 from tw.approval import issue_token
-from tw.buyer import buyer_text, leaks
+from tw.buyer import buyer_text, leaks, rescue_text
 from tw.config import DATA, ROOT, load_dotenv
 from tw.export import to_docx
 from tw.llm import from_env
 from tw.mcp_servers import outbox, tenders
-from tw.qualify import substantiate
+from tw.qualify import blocker_label, substantiate
 from tw.verify import detect_language
 
 log = logging.getLogger("tw.web")
@@ -50,8 +50,20 @@ CREATE TABLE IF NOT EXISTS bids (
     run jsonb,
     draft text NOT NULL DEFAULT '',
     created_at timestamptz NOT NULL DEFAULT now(),
-    approved_at timestamptz
-)"""
+    approved_at timestamptz,
+    used_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE bids ADD COLUMN IF NOT EXISTS used_at timestamptz NOT NULL DEFAULT now()"""
+
+
+class TenderBlocker(BaseModel):
+    label: str  # the same for every tender held up by the same thing
+    text: str  # the requirement as the specification words it
+
+
+class Lacking(BaseModel):
+    item: str  # a main part of the work nobody at the firm or its partner can do
+    why: str
 
 
 class Tender(BaseModel):
@@ -62,7 +74,11 @@ class Tender(BaseModel):
     deadline: str | None
     deadline_status: Literal["open", "closed", "unknown"]  # closed: the sample is an archived example
     recorded: bool
-    coverage: dict[str, int]  # requirements per status in the recorded run
+    coverage: dict[str, int]  # requirements per status, as the recorded draft bears them out
+    fit: Literal["core", "partly", "outside", "unknown"]  # is it the firm's kind of work? unknown: not checked in this run
+    lacking: list[Lacking]
+    claims: int  # sentences of the recorded draft that no record supports
+    blockers: list[TenderBlocker]  # what the firm lacks to bid alone; empty also when there is no recorded run
 
 
 class TenderList(BaseModel):
@@ -73,6 +89,7 @@ class TenderList(BaseModel):
 class BidRequest(BaseModel):
     tender_id: str
     live: bool = False
+    draft_anyway: bool = False  # write even when the work is not the firm's kind
 
 
 class DraftRequest(BaseModel):
@@ -84,21 +101,45 @@ class Requirement(BaseModel):
     text: str
     mandatory: bool
     points: float | None
-    status: Literal["covered", "open", "partial", "gap", "out_of_scope"]
+    status: Literal["covered", "open", "partial", "gap", "unclear", "out_of_scope"]
     section: str
-    evidence: list[str]
-    missing: str | None = None  # open: the concrete element the draft does not give yet
+    evidence: list[str]  # the records the answer cites
+    missing: str | None = None  # what the answer lacks, when it lacks something
+    name: str  # a few plain words
+    passage: str  # the block of the draft that answers it, word for word; "" when there is none
+    question: str  # ready to send to the buyer; "" when there is nothing to ask
 
 
 class Blocker(BaseModel):
     req_id: str
     kind: str
     detail: str
+    label: str
+
+
+class FitItem(BaseModel):
+    item: str
+    main: bool
+    who: Literal["ours", "partner", "nobody"]
+    record_ids: list[str]
+    why: str
+
+
+class Fit(BaseModel):
+    verdict: Literal["core", "partly", "outside", "unknown"] = "unknown"
+    items: list[FitItem] = []
 
 
 class Decision(BaseModel):
     verdict: Literal["go", "no_go_unless_partner"]
     blockers: list[Blocker]
+    fit: Fit = Fit()
+
+
+class Warning(BaseModel):
+    quote: str  # a sentence about the firm that no record supports
+    why: str
+    passage: str
 
 
 class Bid(BaseModel):
@@ -115,6 +156,11 @@ class Bid(BaseModel):
     decision: Decision | None
     requirements: list[Requirement]
     issues: list[str]
+    warnings: list[Warning]
+    records: dict[str, dict[str, str]]  # name and detail of every record shown
+    lacking: list[Lacking]
+    team: list[str]  # the people the draft puts on the contract
+    language: str
     cost_usd: float | None
     model_seconds: float | None
 
@@ -145,11 +191,28 @@ def deadline_status(deadline: str | None, today: date | None = None) -> str:
         return "unknown"
 
 
+def _blockers(run: dict) -> list[TenderBlocker]:
+    text = {r["id"]: r["text"] for r in run.get("requirements", [])}
+    return [TenderBlocker(label=blocker_label(b), text=text[b["req_id"]]) for b in (run.get("decision") or {}).get("blockers", [])]
+
+
 def _views(run: dict, draft: str) -> tuple[list[dict], str, str]:
     """The matrix as the current draft substantiates it, the draft's language and its buyer version."""
     matrix = substantiate(run.get("matrix", []), run.get("requirements", []), draft)
     language = run.get("language") or detect_language(draft)
     return matrix, language, buyer_text(draft, run.get("requirements", []), matrix, language)
+
+
+@lru_cache
+def _coverage(tender_id: str) -> Counter:
+    run = _recorded().get(tender_id)
+    return Counter(m["status"] for m in _views(run, run["draft"])[0]) if run else Counter()
+
+
+@lru_cache
+def _claims(tender_id: str) -> int:
+    run = _recorded().get(tender_id) or {}
+    return len(present.warnings(run.get("draft", ""), run.get("claims", [])))
 
 
 def _bid(row: dict | None) -> Bid:
@@ -158,22 +221,33 @@ def _bid(row: dict | None) -> Bid:
     run, tender = row["run"] or {}, _tenders()[row["tender_id"]]
     rows, language, text = _views(run, row["draft"]) if run else ([], "", "")
     matrix = {m["req_id"]: m for m in rows}
+    decision = run.get("decision") or None
+    if decision:
+        decision = decision | {"blockers": [b | {"label": blocker_label(b)} for b in decision["blockers"]]}
+        if fit := decision.get("fit"):
+            decision["fit"] = fit | {"items": [i | {"item": present.plain(i["item"]), "why": present.plain(i["why"])} for i in fit["items"]]}
     state = {"sections": run.get("sections", []), "evidence": rows, "requirements": run.get("requirements", []),
              "language": language}
     return Bid(
         **{k: row[k] for k in ("id", "tender_id", "live", "status", "draft")}, title=tender["title"], buyer=tender["buyer"],
         deadline=tender["deadline"], deadline_status=deadline_status(tender["deadline"]), buyer_draft=text,
-        decision=run.get("decision") or None,
+        decision=decision, language=language,
         requirements=[r | {k: matrix[r["id"]].get(k) for k in ("status", "section", "evidence", "missing")}
+                      | {"name": present.short_name(r, matrix[r["id"]]["status"]), "passage": present.passage(r, matrix[r["id"]], row["draft"]),
+                         "question": present.question(r, matrix[r["id"]]["status"], language)}
                       for r in run.get("requirements", [])],
-        issues=review(row["draft"], state) if run else [],
+        # Partners that no record names are among the warnings, each beside its passage.
+        issues=[i for i in review(row["draft"], state) if not i.startswith("No record names this partner")] if row["draft"] else [],
+        warnings=[w | {"why": present.plain(w["why"])} for w in present.warnings(row["draft"], run.get("claims", []))],
+        lacking=present.lacking((decision or {}).get("fit")), team=present.team(row["draft"]),
+        records=present.cited(rows, (decision or {}).get("fit")),
         cost_usd=run.get("cost_usd"), model_seconds=run.get("model_latency_s"))
 
 
-def _run_live(bid_id: UUID, tender_id: str) -> None:
+def _run_live(bid_id: UUID, tender_id: str, draft_anyway: bool) -> None:
     """In a worker thread with its own event loop: the model client blocks."""
     try:
-        result = asyncio.run(run_multi(tender_id, from_env()))
+        result = asyncio.run(run_multi(tender_id, from_env(), draft_anyway=draft_anyway))
         if not result.finished:
             raise RuntimeError(result.error)
         with _db() as db:
@@ -210,7 +284,9 @@ def create_app() -> FastAPI:
             left = _live_runs_left(db)
         return TenderList(live_runs_left=left, tenders=[
             Tender(**t, recorded=t["id"] in _recorded(), deadline_status=deadline_status(t["deadline"]),
-                   coverage=Counter(m["status"] for m in _recorded().get(t["id"], {}).get("matrix", [])))
+                   blockers=_blockers(_recorded().get(t["id"], {})),
+                   coverage=_coverage(t["id"]), claims=_claims(t["id"]),
+                   lacking=present.lacking((_recorded().get(t["id"], {}).get("decision") or {}).get("fit")), fit=((_recorded().get(t["id"], {}).get("decision") or {}).get("fit") or {}).get("verdict", "unknown"))
             for t in _tenders().values()])
 
     @app.get("/api/tenders/{tender_id}/specification")
@@ -234,7 +310,7 @@ def create_app() -> FastAPI:
         if run is None and not body.live:
             raise HTTPException(409, "no recorded run for this tender")
         with _db() as db:
-            db.execute("DELETE FROM bids WHERE created_at < now() - make_interval(days => %s)", (RETENTION_DAYS,))
+            db.execute("DELETE FROM bids WHERE used_at < now() - make_interval(days => %s)", (RETENTION_DAYS,))
             if body.live:
                 db.execute("SELECT pg_advisory_xact_lock(1)")  # two requests must not both take the last run
                 if not _live_runs_left(db):
@@ -243,17 +319,17 @@ def create_app() -> FastAPI:
                              (body.tender_id, body.live, "running" if body.live else "review",
                               Jsonb(run) if run else None, run["draft"] if run else "")).fetchone()
         if body.live:
-            background.add_task(_run_live, row["id"], body.tender_id)
+            background.add_task(_run_live, row["id"], body.tender_id, body.draft_anyway)
         return _bid(row)
 
     @app.get("/api/bids/{bid_id}")
     def get_bid(bid_id: UUID) -> Bid:
         with _db() as db:
-            return _bid(db.execute("SELECT * FROM bids WHERE id = %s", (bid_id,)).fetchone())
+            return _bid(db.execute("UPDATE bids SET used_at = now() WHERE id = %s RETURNING *", (bid_id,)).fetchone())
 
     def _save(db, bid_id: UUID, draft: str) -> dict:
-        row = db.execute("UPDATE bids SET draft = %s WHERE id = %s AND status = 'review' RETURNING *",
-                         (draft, bid_id)).fetchone()
+        row = db.execute("UPDATE bids SET draft = %s, used_at = now() WHERE id = %s AND status = 'review' RETURNING *",
+                         (rescue_text(draft), bid_id)).fetchone()
         if row is None:
             _bid(db.execute("SELECT * FROM bids WHERE id = %s", (bid_id,)).fetchone())  # 404 if it does not exist
             raise HTTPException(409, "this review is not open")

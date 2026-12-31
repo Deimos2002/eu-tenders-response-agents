@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from tw.llm import LLMError
 
-TOKEN_BUDGET = 160_000  # cumulative input + output, checked before each model call
+TOKEN_BUDGET = 240_000  # cumulative input + output, checked before each model call
 
 
 class Requirement(BaseModel):
