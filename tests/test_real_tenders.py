@@ -89,3 +89,23 @@ def test_only_what_a_bidder_must_already_have_blocks_when_no_record_shows_it():
     assert [(b["req_id"], b["kind"]) for b in real] == [("R-01", "requirement"), ("R-03", "certification")]
     labelled = multi.validate_requirements(raw)["requirements"]
     assert len(bid_decision(labelled, evidence)["blockers"]) == 3 and labelled[0]["kind"] == "requirement"
+
+
+@pytest.mark.parametrize("labelled", [True, False])
+def test_what_can_still_be_written_or_attached_never_blocks_a_bid(labelled):
+    """How the firm uses AI, a third year of turnover: no record says it, and the bid manager can still add it. A certificate cannot be added."""
+    reqs = multi.validate_requirements({"requirements": [req("R-01", "Describe how you use AI", kind="condition"), req("R-02", "A SharePoint project", kind="condition"),
+                                                         req("R-03", "HDS certificate", kind="condition")]}, labelled)["requirements"]
+    raw = [{"req_id": f"R-0{n}", "status": "gap", "evidence_ids": [], "lacks": lacks, "note": "No record."}
+           for n, lacks in ((1, "only_to_write"), (2, "past_project"), (3, "only_to_write"))]
+    evidence = multi.normalise_evidence(raw, reqs)
+    assert [e["status"] for e in evidence] == ["partial", "gap", "gap"]
+    assert [b["req_id"] for b in bid_decision(reqs, evidence)["blockers"]] == ["R-02", "R-03"]
+
+
+def test_references_of_a_product_are_not_past_projects():
+    """A vending machine with "24 healthy references" asks for snacks."""
+    text = "Food machine: at least 24 healthy references."
+    raw = {"requirements": [req("R-01", text), req("R-02", "At least 24 similar references", kind="condition")]}
+    reqs = multi.validate_requirements(raw, labelled=False)["requirements"]
+    assert [b["req_id"] for b in bid_decision(reqs, [])["blockers"]] == ["R-02"]

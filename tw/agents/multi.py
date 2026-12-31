@@ -106,8 +106,8 @@ against those records; a requirement is a gap only if no record supports it. Sta
 support it), partial (some support), gap (nothing supports it), out_of_scope (price criteria). Evidence must be
 record ids you were given (FIRM, REF-xxx, CV-xx, CERT-..., MET-xxx). If a compliance__ask tool is offered, use it
 only for GDPR / AI Act obligations. When done, call submit_evidence once with one entry per requirement."""
-# A buyer that labels nothing mixes what a bidder must be with what it must fill in or accept: no record could show the latter.
-UNLABELLED = """
+# Buyers mix what a bidder must be with what it must fill in or accept: no record could show the latter.
+GAPS = """
 
 Status gap is only for what the firm lacks: work, people, certificates or past projects it cannot show. When the buyer sets a
 minimum (how many projects, of what kind, value and age; how many people, with what diploma and years) and the records show less,
@@ -117,8 +117,12 @@ partial, and the note says what to do."""
 EVIDENCE_TOOL = _tool("submit_evidence", "Evidence per requirement.", {
     "evidence": {"type": "array", "items": {"type": "object", "properties": {
         "req_id": {"type": "string"}, "status": {"type": "string", "enum": list(STATUSES)},
-        "evidence_ids": {"type": "array", "items": {"type": "string"}}, "note": {"type": "string"}},
-        "required": ["req_id", "status", "evidence_ids"]}},
+        "evidence_ids": {"type": "array", "items": {"type": "string"}}, "note": {"type": "string"},
+        # Asked in words alone, the model still called a missing policy text a gap: it names what is short, and code decides.
+        "lacks": {"type": "string", "enum": ["nothing", "only_to_write", "work_or_skill", "people", "past_project", "certificate", "money"], "description":
+                  "What the firm is short of. only_to_write: it can still be described, promised, declared, attached or asked of the accountant before the "
+                  "bid is sent (a policy, a method, how a tool is used, figures of another year, a statement, a form). The others cannot be made in time"}},
+        "required": ["req_id", "status", "evidence_ids", "lacks"]}},
 }, ["evidence"])
 
 FIT_SYSTEM = """You decide whether a public contract is the kind of work Quorvelle Conseil (a fictional IT consulting firm) does,
@@ -388,7 +392,8 @@ def normalise_evidence(raw: list[dict] | None, requirements: list[dict], kb: dic
                 st = "covered" if ev else "gap"
             if st in ("covered", "partial") and not ev:
                 st = "gap"  # a claim of coverage needs a record behind it
-            if st == "gap" and kinds[rid] == "award_quality":  # scored on the whole response: nothing is missing, it is argued
+            # Scored on the whole response, or still to be written: nothing is missing.
+            if st == "gap" and (kinds[rid] == "award_quality" or e.get("lacks") == "only_to_write"):
                 st, ev = "partial", ["FIRM"]
             note = str(e.get("note", ""))[:300]
             lacking = missing_certification(texts[rid], kb)
@@ -685,8 +690,7 @@ def build_graph(llm, research_hub, usage: Usage, submit_hub=None):
         records = await knowledge_base(research_hub)
         messages = [{"role": "system", "content": RESEARCHER_SYSTEM},
                     {"role": "user", "content": f"KNOWLEDGE BASE (data):\n{records}\n\nREQUIREMENTS (data):\n"
-                                                + json.dumps(reqs, ensure_ascii=False)
-                                                + ("" if all(r.get("condition", True) for r in state["requirements"]) else UNLABELLED)}]
+                                                + json.dumps(reqs, ensure_ascii=False) + GAPS}]
         evidence: list[dict] | None = None
         left: list[str] = []
         for _ in range(MAX_RESEARCH_STEPS):

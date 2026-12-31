@@ -69,7 +69,7 @@ def bid_decision(requirements: list[dict], evidence: list[dict], kb: dict | None
         elif need and need > max(kb["firm"]["revenue_eur"].values()):
             blockers.append({"req_id": r["id"], "kind": "turnover",
                              "detail": f"A minimum turnover of {need:,.0f} EUR is above the firm's revenue."})
-        elif refs and have < _number(refs.group(1)):
+        elif refs and r.get('condition', True) and have < _number(refs.group(1)):
             blockers.append({"req_id": r["id"], "kind": "references",
                              "detail": f"{_number(refs.group(1))} references asked, the firm has {have}."})
         elif r.get("condition", True) and status.get(r["id"], {}).get("status") == "gap":
