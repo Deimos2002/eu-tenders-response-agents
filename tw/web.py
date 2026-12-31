@@ -19,14 +19,14 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 import psycopg
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from tw import kb, present
+from tw import french, kb, present
 from tw.agents.multi import review, run_multi
 from tw.approval import issue_token
 from tw.buyer import buyer_text, leaks, rescue_text
@@ -209,17 +209,30 @@ def _coverage(tender_id: str) -> Counter:
     return Counter(m["status"] for m in _views(run, run["draft"])[0]) if run else Counter()
 
 
+def _lacking(tender_id: str, lang: str) -> list[dict[str, str]]:
+    found = present.lacking((_recorded().get(tender_id, {}).get("decision") or {}).get("fit"))
+    return french.lacking(found) if lang == "fr" else found
+
+
 @lru_cache
 def _claims(tender_id: str) -> int:
     run = _recorded().get(tender_id) or {}
     return len(present.warnings(run.get("draft", ""), run.get("claims", [])))
 
 
-def _bid(row: dict | None) -> Bid:
+def language(accept_language: Annotated[str | None, Header()] = None) -> str:
+    """The language the interface asks for: French, or English for anything else."""
+    return "fr" if (accept_language or "").strip().lower().startswith("fr") else "en"
+
+
+Lang = Annotated[str, Depends(language)]
+
+
+def _bid(row: dict | None, lang: str = "en") -> Bid:
     if row is None:
         raise HTTPException(404, "unknown review")
     run, tender = row["run"] or {}, _tenders()[row["tender_id"]]
-    rows, language, text = _views(run, row["draft"]) if run else ([], "", "")
+    rows, written_in, text = _views(run, row["draft"]) if run else ([], "", "")
     matrix = {m["req_id"]: m for m in rows}
     decision = run.get("decision") or None
     if decision:
@@ -227,14 +240,14 @@ def _bid(row: dict | None) -> Bid:
         if fit := decision.get("fit"):
             decision["fit"] = fit | {"items": [i | {"item": present.plain(i["item"]), "why": present.plain(i["why"])} for i in fit["items"]]}
     state = {"sections": run.get("sections", []), "evidence": rows, "requirements": run.get("requirements", []),
-             "language": language}
-    return Bid(
+             "language": written_in}
+    bid = dict(
         **{k: row[k] for k in ("id", "tender_id", "live", "status", "draft")}, title=tender["title"], buyer=tender["buyer"],
         deadline=tender["deadline"], deadline_status=deadline_status(tender["deadline"]), buyer_draft=text,
-        decision=decision, language=language,
+        decision=decision, language=written_in,
         requirements=[r | {k: matrix[r["id"]].get(k) for k in ("status", "section", "evidence", "missing")}
                       | {"name": present.short_name(r, matrix[r["id"]]["status"]), "passage": present.passage(r, matrix[r["id"]], row["draft"]),
-                         "question": present.question(r, matrix[r["id"]]["status"], language)}
+                         "question": present.question(r, matrix[r["id"]]["status"], written_in)}
                       for r in run.get("requirements", [])],
         # Partners that no record names are among the warnings, each beside its passage.
         issues=[i for i in review(row["draft"], state) if not i.startswith("No record names this partner")] if row["draft"] else [],
@@ -242,6 +255,7 @@ def _bid(row: dict | None) -> Bid:
         lacking=present.lacking((decision or {}).get("fit")), team=present.team(row["draft"]),
         records=present.cited(rows, (decision or {}).get("fit")),
         cost_usd=run.get("cost_usd"), model_seconds=run.get("model_latency_s"))
+    return Bid(**(french.in_french(bid) if lang == "fr" else bid))
 
 
 def _run_live(bid_id: UUID, tender_id: str, draft_anyway: bool) -> None:
@@ -279,14 +293,14 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     @app.get("/api/tenders")
-    def list_tenders() -> TenderList:
+    def list_tenders(lang: Lang) -> TenderList:
         with _db() as db:
             left = _live_runs_left(db)
         return TenderList(live_runs_left=left, tenders=[
             Tender(**t, recorded=t["id"] in _recorded(), deadline_status=deadline_status(t["deadline"]),
                    blockers=_blockers(_recorded().get(t["id"], {})),
                    coverage=_coverage(t["id"]), claims=_claims(t["id"]),
-                   lacking=present.lacking((_recorded().get(t["id"], {}).get("decision") or {}).get("fit")), fit=((_recorded().get(t["id"], {}).get("decision") or {}).get("fit") or {}).get("verdict", "unknown"))
+                   lacking=_lacking(t["id"], lang), fit=((_recorded().get(t["id"], {}).get("decision") or {}).get("fit") or {}).get("verdict", "unknown"))
             for t in _tenders().values()])
 
     @app.get("/api/tenders/{tender_id}/specification")
@@ -303,7 +317,7 @@ def create_app() -> FastAPI:
         return found
 
     @app.post("/api/bids", status_code=201)
-    def create_bid(body: BidRequest, background: BackgroundTasks) -> Bid:
+    def create_bid(body: BidRequest, background: BackgroundTasks, lang: Lang) -> Bid:
         if body.tender_id not in _tenders():
             raise HTTPException(404, "unknown tender")
         run = None if body.live else _recorded().get(body.tender_id)
@@ -320,12 +334,12 @@ def create_app() -> FastAPI:
                               Jsonb(run) if run else None, run["draft"] if run else "")).fetchone()
         if body.live:
             background.add_task(_run_live, row["id"], body.tender_id, body.draft_anyway)
-        return _bid(row)
+        return _bid(row, lang)
 
     @app.get("/api/bids/{bid_id}")
-    def get_bid(bid_id: UUID) -> Bid:
+    def get_bid(bid_id: UUID, lang: Lang) -> Bid:
         with _db() as db:
-            return _bid(db.execute("UPDATE bids SET used_at = now() WHERE id = %s RETURNING *", (bid_id,)).fetchone())
+            return _bid(db.execute("UPDATE bids SET used_at = now() WHERE id = %s RETURNING *", (bid_id,)).fetchone(), lang)
 
     def _save(db, bid_id: UUID, draft: str) -> dict:
         row = db.execute("UPDATE bids SET draft = %s, used_at = now() WHERE id = %s AND status = 'review' RETURNING *",
@@ -336,9 +350,9 @@ def create_app() -> FastAPI:
         return row
 
     @app.put("/api/bids/{bid_id}/draft")
-    def save_draft(bid_id: UUID, body: DraftRequest) -> Bid:
+    def save_draft(bid_id: UUID, body: DraftRequest, lang: Lang) -> Bid:
         with _db() as db:
-            return _bid(_save(db, bid_id, body.draft))
+            return _bid(_save(db, bid_id, body.draft), lang)
 
     @app.get("/api/bids/{bid_id}/export.docx")
     def export(bid_id: UUID) -> Response:
@@ -348,13 +362,13 @@ def create_app() -> FastAPI:
         bid = _bid(row)
         if found := leaks(bid.buyer_draft):
             raise HTTPException(409, f"internal identifiers would reach the buyer: {', '.join(found)}")
-        language = (row["run"] or {}).get("language") or detect_language(bid.buyer_draft)
-        data = to_docx(bid.buyer_draft, title=bid.title, buyer=bid.buyer, language=language)
+        written_in = (row["run"] or {}).get("language") or detect_language(bid.buyer_draft)
+        data = to_docx(bid.buyer_draft, title=bid.title, buyer=bid.buyer, language=written_in)
         return Response(data, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                         headers={"Content-Disposition": f'attachment; filename="{bid.tender_id}-response.docx"'})
 
     @app.post("/api/bids/{bid_id}/approve")
-    def approve(bid_id: UUID, body: DraftRequest) -> Bid:
+    def approve(bid_id: UUID, body: DraftRequest, lang: Lang) -> Bid:
         """Approves the buyer's version of the text in the request (what the reviewer saw), not whatever was saved
         last. Text that would show the buyer an internal identifier is refused."""
         with _db() as db:
@@ -366,7 +380,7 @@ def create_app() -> FastAPI:
             if outbox.submit(row["tender_id"], text, token)["status"] != "accepted":
                 raise HTTPException(500, "the outbox refused the draft")
             return _bid(db.execute("UPDATE bids SET status = 'approved', approved_at = now() WHERE id = %s RETURNING *",
-                                   (bid_id,)).fetchone())
+                                   (bid_id,)).fetchone(), lang)
 
     if DIST.exists():
         app.mount("/assets", StaticFiles(directory=DIST / "assets"))

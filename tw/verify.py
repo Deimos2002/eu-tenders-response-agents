@@ -184,10 +184,21 @@ def invented_partners(text: str) -> list[dict]:
     return [{"sentence": p.strip()} for p in parts if OWN_PARTNER.search(_folded(p)) and not RECORDED_PARTNER.search(_folded(p))]
 
 
+# "ISO 27001, SecNumCloud where applicable", "such as", "on request": the buyer names it without insisting on it.
+NOT_INSISTED = re.compile(r"le cas echeant|(?:lorsque?|si|when|where|if) (?:it is |c'est )?applicable|par ex|\be\.g|\btel(?:le)?s? que|such as"
+                          r"|sur demande|on request|recommand|recommend|souhait|desirable|optional|facultati")
+INSISTED = re.compile(r"obligatoire|requis|exige|required|mandatory|\bmust\b")
+
+
+def missing_certifications(text: str, kb: dict | None = None) -> list[str]:
+    """Names of the certifications the firm does NOT hold that `text` (a requirement) insists on."""
+    sentences = re.split(r"(?<=[^.\s]{3})[.;]\s+", _folded(text))
+    return [name for name, held in known_certifications(kb).items() if not held
+            and any(_mentions(s, name) and (INSISTED.search(s) or not NOT_INSISTED.search(s)) for s in sentences)]
+
+
 def missing_certification(text: str, kb: dict | None = None) -> str | None:
-    """Name of a certification the firm does NOT hold that `text` (a requirement) names, if any."""
-    s = _folded(text)
-    return next((name for name, held in known_certifications(kb).items() if not held and _mentions(s, name)), None)
+    return next(iter(missing_certifications(text, kb)), None)
 
 
 def wrong_firm_facts(text: str, kb: dict | None = None) -> list[dict]:

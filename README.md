@@ -539,6 +539,10 @@ cache-only mode that must never call the API). Regression tests also cover malfo
 retry headers, approval-key initialization races, outbox collisions, structured-output validation and
 unknown model costs. The [CI workflow](.github/workflows/ci.yml) defines Python 3.12–3.14 on Linux and 3.14
 on Windows, with pinned actions and a checksum-verified Gitleaks scan of Git history.
+The review app opens in French when the browser is in French or the device's time zone is Europe/Paris, and in English
+otherwise; the link at the top switches. Its French is in `web/src/text.ts`, `tw/french.py` and `data/demo/french.json`.
+The reasons written by a new live run stay in English.
+
 A separate job tests the review app's API on Postgres and runs a Playwright test against the built image.
 Locally, `tests/test_web.py` is skipped unless `TEST_DATABASE_URL` points to a disposable database (it drops its
 table), and `npm run e2e` in `web/` needs the app running on port 8000.

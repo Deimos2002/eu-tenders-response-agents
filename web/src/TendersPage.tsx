@@ -4,17 +4,15 @@ import { useNavigate } from "react-router-dom";
 import { api, ApiError, type Bid, type Tender } from "./api";
 import { Dialog } from "./Dialog";
 import "./tenders.css";
+import { capital, day, french, list, many, say, t } from "./text";
 import { allWork, remember } from "./work";
-
-export const day = (iso: string) =>
-  new Date(iso.slice(0, 10)).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** "Closed 30 Jul 2026" for an archived example, "Due 12 Jan 2027" for an open notice. */
 export const deadlineLabel = (deadline: string | null, status: string) =>
-  !deadline ? "" : `${status === "closed" ? "Closed" : "Due"} ${day(deadline)}`;
+  !deadline ? "" : t(status === "closed" ? "Closed {date}" : "Due {date}", { date: day(deadline) });
 
 const PARTNERS = "partners"; // what the firm counts on a partner for, kept in this browser
-const MARKS = { bid: "You chose to bid", no: "Not bidding", open: "Started", none: "" };
+const MARKS = { bid: t("You chose to bid"), no: t("Not bidding"), open: t("Started"), none: "" };
 const LONG = 9; // a folder with more tenders than this starts with the first ones
 
 function storedPartners(): string[] {
@@ -25,7 +23,8 @@ function storedPartners(): string[] {
 }
 
 const labels = (t: Tender) => [...new Set(t.blockers.map((b) => b.label))].sort();
-const join = (names: string[]) => names.join(" and ");
+/** The server names what is missing in English, which also keys the partners kept in this browser. */
+const join = (names: string[]) => list(names.map(say));
 const missing = (t: Tender, partners: string[]) => labels(t).filter((l) => !partners.includes(l));
 /** The firm can do every main part. Else a partner with a certificate does not help either. */
 const suits = (t: Tender) => t.recorded && t.fit !== "outside" && !t.lacking.length;
@@ -64,15 +63,18 @@ function group(tenders: Tender[], needs: (t: Tender) => string[]): Folder[] {
 }
 
 /** One or two sentences: where you stand, then what holds up the most tenders. */
-function headline(all: Tender[], partners: string[], kind: string): string[] {
+function headline(all: Tender[], partners: string[], open: boolean): string[] {
   const ready = all.filter((t) => canBid(t, partners));
   const helped = ready.filter((t) => t.blockers.length).length;
-  const first = ready.length
-    ? `Nothing blocks a bid on ${ready.length} of ${all.length} ${kind}${helped ? `, if a partner helps on ${helped} of them` : ""}.`
-    : `Something blocks a bid on each of the ${all.length} ${kind}.`;
+  const n = ready.length;
+  const first = helped
+    ? t(open ? "Nothing blocks a bid on {n} of {all} open tenders, if a partner helps on {helped} of them." : "Nothing blocks a bid on {n} of {all} tenders, if a partner helps on {helped} of them.", { n, all: all.length, helped })
+    : n ? t(open ? "Nothing blocks a bid on {n} of {all} open tenders." : "Nothing blocks a bid on {n} of {all} tenders.", { n, all: all.length })
+    : t(open ? "Something blocks a bid on each of the {all} open tenders." : "Something blocks a bid on each of the {all} tenders.", { all: all.length });
   const top = group(all.filter((t) => suits(t) && !canBid(t, partners)), (t) => missing(t, partners))[0];
   if (helped || !top) return [first];
-  return [first, `${top.tenders.length}${ready.length ? " more" : ""} ${top.tenders.length === 1 ? "depends" : "depend"} on ${top.name}.`];
+  const held = top.tenders.length;
+  return [first, n ? many(held, "{n} more depends on {name}.", "{n} more depend on {name}.", { name: top.name }) : many(held, "{n} depends on {name}.", "{n} depend on {name}.", { name: top.name })];
 }
 
 export function TendersPage() {
@@ -112,13 +114,13 @@ export function TendersPage() {
     setPartners(next);
   }
 
-  if (error) return <main className="desk"><h1>The tenders did not load.</h1><p role="alert">{error.message}. Reload the page to try again.</p></main>;
-  if (!data) return <main className="desk"><p role="status">Loading tenders.</p></main>;
+  if (error) return <main className="desk"><h1>{t("The tenders did not load.")}</h1><p role="alert">{t("{error}. Reload the page to try again.", { error: error.message })}</p></main>;
+  if (!data) return <main className="desk"><p role="status">{t("Loading tenders.")}</p></main>;
   const all = [...data.tenders].sort(byDeadline);
   if (!all.length) return (
     <main className="desk">
-      <h1>No tenders yet.</h1>
-      <p>When a tender is added, this page shows what blocks a bid.</p>
+      <h1>{t("No tenders yet.")}</h1>
+      <p>{t("When a tender is added, this page shows what blocks a bid.")}</p>
     </main>
   );
 
@@ -146,68 +148,68 @@ export function TendersPage() {
 
   return (
     <main className="desk">
-      <h1 ref={title} tabIndex={-1}>{headline(pool, partners, open.length ? "open tenders" : "tenders").flatMap((s, i) => [i ? " " : "", <span key={i}>{s}</span>])}</h1>
-      {!open.length && <p className="dim">These are past examples, so you can no longer send a bid.</p>}
-      <input type="search" aria-label="Search" placeholder="Search buyer, subject, missing"
+      <h1 ref={title} tabIndex={-1}>{headline(pool, partners, open.length > 0).flatMap((s, i) => [i ? " " : "", <span key={i}>{s}</span>])}</h1>
+      {!open.length && <p className="dim">{t("These are past examples, so you can no longer send a bid.")}</p>}
+      <input type="search" aria-label={t("Search")} placeholder={t("Search buyer, subject, missing")}
         value={search} onChange={(e) => setSearch(e.target.value)} />
-      {create.error && <p role="alert" className="problem">The tender did not open: {create.error.message}</p>}
+      {create.error && <p role="alert" className="problem">{t("The tender did not open: {error}", { error: create.error.message })}</p>}
       {shown.length + past.length === 0 && (
-        <p>No tender matches "{search}". <button className="link" onClick={() => setSearch("")}>Clear the search</button></p>
+        <p>{t("No tender matches \"{search}\".", { search })} <button className="link" onClick={() => setSearch("")}>{t("Clear the search")}</button></p>
       )}
 
       <div className="board">
         {alone.length + helped.length > 0 && (
           <section aria-labelledby="ready">
-            <h2 id="ready">No blocker found: {shown.filter((t) => canBid(t, partners)).length}</h2>
-            {[...alone, ...helped.flatMap((f) => f.tenders)].some((t) => t.fit === "unknown") && <p className="hint">Not checked yet: whether the work suits the firm.</p>}
-            {alone.length > 0 && <Pile {...list} name="Nothing missing" tenders={alone} ready />}
+            <h2 id="ready">{t("No blocker found: {n}", { n: shown.filter((x) => canBid(x, partners)).length })}</h2>
+            {[...alone, ...helped.flatMap((f) => f.tenders)].some((t) => t.fit === "unknown") && <p className="hint">{t("Not checked yet: whether the work suits the firm.")}</p>}
+            {alone.length > 0 && <Pile {...list} name={t("Nothing missing")} tenders={alone} ready />}
             {helped.map((f) => (
-              <Pile key={f.name} {...list} name={f.name} tenders={f.tenders} ready>
-                <button className="link" onClick={() => setAsking(f.needs)}>You count on a partner. Change</button>
+              <Pile key={f.name} {...list} name={capital(f.name)} tenders={f.tenders} ready>
+                <button className="link" onClick={() => setAsking(f.needs)}>{t("You count on a partner. Change")}</button>
               </Pile>
             ))}
           </section>
         )}
         {held.length + partial.length + outside.length + unchecked.length + past.length > 0 && (
           <section aria-labelledby="held">
-            <h2 id="held">{held.length ? `Something missing: ${held.reduce((n, f) => n + f.tenders.length, 0)}` : partial.length + outside.length ? "Not for this firm" : unchecked.length ? "Not checked yet" : "Too late"}</h2>
+            <h2 id="held">{held.length ? t("Something missing: {n}", { n: held.reduce((n, f) => n + f.tenders.length, 0) }) : t(partial.length + outside.length ? "Not for this firm" : unchecked.length ? "Not checked yet" : "Too late")}</h2>
             <div className="held">
               {held.map((f) => (
-                <Pile key={f.name} {...list} name={f.name} tenders={f.tenders}>
-                  <button className="slot" onClick={() => setAsking(f.needs)}>What if a partner has {f.needs.length > 1 ? "them" : "it"}?</button>
+                <Pile key={f.name} {...list} name={capital(f.name)} tenders={f.tenders}>
+                  <button className="slot" onClick={() => setAsking(f.needs)}>{t(f.needs.length > 1 ? "What if a partner has them?" : "What if a partner has it?")}</button>
                 </Pile>
               ))}
-              {partial.length > 0 && <Pile {...list} name="Main part isn't ours" tenders={partial} />}
-              {outside.length > 0 && <Pile {...list} name="Not the firm's kind of work" tenders={outside} />}
-              {unchecked.length > 0 && <Pile {...list} name="No draft yet" tenders={unchecked} />}
-              {past.length > 0 && <Pile {...list} name="Deadline passed" tenders={past} />}
+              {partial.length > 0 && <Pile {...list} name={t("Main part isn't ours")} tenders={partial} />}
+              {outside.length > 0 && <Pile {...list} name={t("Not the firm's kind of work")} tenders={outside} />}
+              {unchecked.length > 0 && <Pile {...list} name={t("No draft yet")} tenders={unchecked} />}
+              {past.length > 0 && <Pile {...list} name={t("Deadline passed")} tenders={past} />}
             </div>
           </section>
         )}
       </div>
       <p className="dim foot">
-        The notices are real and come from TED, the EU's public notice site. The specifications and the firm are made up.
-        Nothing is sent to a buyer.
+        {t("The notices are real and come from TED, the EU's public notice site. The specifications and the firm are made up. Nothing is sent to a buyer.")}{" "}
+        <a className="link" href="https://github.com/Deimos2002/eu-tenders-response-agents">{t("See the code")}</a>
       </p>
 
       <div className="bar">
-        <p>{next ? `Next to decide: ${next.buyer}` : undecided.length < pool.length ? "You decided on every tender nothing blocks." : "Something blocks a bid on every tender."}</p>
-        {next && <button className="act" disabled={create.isPending} onClick={() => list.onOpen(next, false)}>Open the next tender</button>}
+        <p>{next ? t("Next to decide: {buyer}", { buyer: next.buyer }) : t(undecided.length < pool.length ? "You decided on every tender nothing blocks." : "Something blocks a bid on every tender.")}</p>
+        {next && <button className="act" disabled={create.isPending} onClick={() => list.onOpen(next, false)}>{t("Open the next tender")}</button>}
       </div>
       <div role="status">
         {toast && (
           <div className="toast">
             <span>{toast.text}</span>
-            <button onClick={() => { count(toast.undo); setToast(null); }}>Undo</button>
+            <button onClick={() => { count(toast.undo); setToast(null); }}>{t("Undo")}</button>
           </div>
         )}
       </div>
       {replacing && (
-        <Dialog title="Write a new draft?" onClose={() => setReplacing(null)}>
-          <p>You already worked on this tender. The new draft takes the place of that work.</p>
+        <Dialog title={t("Write a new draft?")} onClose={() => setReplacing(null)}>
+          <p>{t("You already worked on this tender. The new draft takes the place of that work.")}</p>
           <div className="choice">
-            <button className="act" onClick={() => { create.mutate({ tender_id: replacing.id, live: true }); setReplacing(null); }}>Write a new draft</button>
-            <button className="act plain" onClick={() => setReplacing(null)}>Keep my work</button>
+            <button className="act" onClick={() => { create.mutate({ tender_id: replacing.id, live: true }); setReplacing(null); }}>{t("Write a new draft")}</button>
+            <button className="act plain" onClick={() => setReplacing(null)}>{t("Keep my work")}</button>
           </div>
         </Dialog>
       )}
@@ -234,24 +236,24 @@ function Pile({ name, tenders, ready, search, opening, live, dates, onOpen, mark
         {children}
         {!search && (
           <button className="link phone" aria-expanded={shown} onClick={() => setOpen(!open)}>
-            {shown ? "Hide the list" : `Show ${tenders.length} ${tenders.length === 1 ? "tender" : "tenders"}`}
+            {shown ? t("Hide the list") : many(tenders.length, "Show {n} tender", "Show {n} tenders")}
           </button>
         )}
         <ul>
-          {tenders.slice(0, cut).map((t) => {
-            const left = (t.coverage.partial ?? 0) + (t.coverage.open ?? 0) + (t.coverage.unclear ?? 0) + (t.coverage.out_of_scope ?? 0) + t.claims;
-            const facts = [mark(t), ready && t.fit === "partly" && "The firm can do part of it", dates && (deadlineLabel(t.deadline, t.deadline_status) || "No deadline published"),
-              ready && (left ? `${left} ${left === 1 ? "thing needs" : "things need"} you` : "Every answer names a record")].filter(Boolean).join(". ");
-            const text = <><strong>{t.buyer}</strong><span>{t.title}</span>{(facts || t.id === opening) && <span>{t.id === opening ? "Opening" : facts}</span>}</>;
+          {tenders.slice(0, cut).map((x) => {
+            const left = (x.coverage.partial ?? 0) + (x.coverage.open ?? 0) + (x.coverage.unclear ?? 0) + (x.coverage.out_of_scope ?? 0) + x.claims;
+            const facts = [mark(x), ready && x.fit === "partly" && t("The firm can do part of it"), dates && (deadlineLabel(x.deadline, x.deadline_status) || t("No deadline published")),
+              ready && (left ? many(left, "{n} thing needs you", "{n} things need you") : t("Every answer names a record"))].filter(Boolean).join(". ");
+            const text = <><strong>{x.buyer}</strong><span>{x.title}</span>{(facts || x.id === opening) && <span>{x.id === opening ? t("Opening") : facts}</span>}</>;
             return (
-              <li key={t.id}>
-                {t.recorded ? <button disabled={!!opening} onClick={() => onOpen(t, false)}>{text}</button> : <div>{text}</div>}
-                {live && <button className="live" disabled={!!opening} aria-label={`Write a new draft for ${t.buyer}`} onClick={() => onOpen(t, true)}>Write a new draft</button>}
+              <li key={x.id}>
+                {x.recorded ? <button disabled={!!opening} onClick={() => onOpen(x, false)}>{text}</button> : <div>{text}</div>}
+                {live && <button className="live" disabled={!!opening} aria-label={t("Write a new draft for {buyer}", { buyer: x.buyer })} onClick={() => onOpen(x, true)}>{t("Write a new draft")}</button>}
               </li>
             );
           })}
         </ul>
-        {cut < tenders.length && <button className="link rest" onClick={() => setEverything(true)}>Show {tenders.length - cut} more</button>}
+        {cut < tenders.length && <button className="link rest" onClick={() => setEverything(true)}>{t("Show {n} more", { n: tenders.length - cut })}</button>}
       </div>
     </section>
   );
@@ -267,27 +269,27 @@ function Partner({ needs, all, partners, onClose, onChange }: {
   const moved = all.filter((t) => canBid(t, partners) !== canBid(t, after));
   const words = [...new Set(moved.flatMap((t) => t.blockers.filter((b) => needs.includes(b.label)).map((b) => b.text)))];
   return (
-    <Dialog title={counted ? `Stop counting on a partner for ${name}?` : `If a partner has ${name}`} onClose={onClose}>
+    <Dialog title={t(counted ? "Stop counting on a partner for: {name}?" : "If a partner has: {name}", { name })} onClose={onClose}>
       <div className="effect">
-        <Units label="Now" n={total(partners)} of={all.length} />
-        <Units label={counted ? "Without the partner" : "With the partner"} n={total(after)} of={all.length} />
+        <Units label={t("Now")} n={total(partners)} of={all.length} />
+        <Units label={t(counted ? "Without the partner" : "With the partner")} n={total(after)} of={all.length} />
         {!counted && (
           <div className="ask">
-            <h3>Ask first: the buyer may not accept a partner</h3>
-            <p>The specification, made up for this example, says:</p>
+            <h3>{t("Ask first: the buyer may not accept a partner")}</h3>
+            <p>{t("The specification, made up for this example, says:")}</p>
             {words.map((w) => <q key={w}>{w}</q>)}
           </div>
         )}
         <div>
-          <h3>{counted ? "Blocked again" : "No longer blocked"}</h3>
+          <h3>{t(counted ? "Blocked again" : "No longer blocked")}</h3>
           <ul>{moved.map((t) => <li key={t.id}>{t.buyer}</li>)}</ul>
         </div>
-        {!counted && <p className="dim">The drafts stay the same. They don't mention {name} or a partner, so you add that yourself.</p>}
+        {!counted && <p className="dim">{t("The drafts stay the same. They don't mention this or a partner, so you add that yourself.")}</p>}
         <div className="choice">
-          <button className="act" onClick={() => onChange(after, counted ? `No longer counting on a partner for ${name}.` : `Counting on a partner for ${name}.`)}>
-            {counted ? "Stop counting on a partner" : "Count on a partner"}
+          <button className="act" onClick={() => onChange(after, t(counted ? "No longer counting on a partner for: {name}." : "Counting on a partner for: {name}.", { name }))}>
+            {t(counted ? "Stop counting on a partner" : "Count on a partner")}
           </button>
-          <button className="act plain" onClick={onClose}>Leave it as it is</button>
+          <button className="act plain" onClick={onClose}>{t("Leave it as it is")}</button>
         </div>
       </div>
     </Dialog>
@@ -297,7 +299,7 @@ function Partner({ needs, all, partners, onClose, onChange }: {
 function Units({ label, n, of }: { label: string; n: number; of: number }) {
   return (
     <div>
-      <p>{label}: nothing blocks <strong>{n} of {of}</strong></p>
+      <p>{label}{french ? "\u00a0: " : ": "}{t("nothing blocks")} <strong>{t("{n} of {all}", { n, all: of })}</strong></p>
       <div className="units" aria-hidden="true">{Array.from({ length: of }, (_, i) => <i key={i} className={i < n ? "yes" : undefined} />)}</div>
     </div>
   );

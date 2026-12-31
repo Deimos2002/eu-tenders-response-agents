@@ -6,6 +6,7 @@ import { createBrowserRouter, Link, Navigate, Outlet, RouterProvider, ScrollRest
 import { BidPage } from "./BidPage";
 import "./index.css";
 import { TendersPage } from "./TendersPage";
+import { french, t } from "./text";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } } });
 
@@ -18,15 +19,21 @@ function Layout() {
     try { localStorage.setItem("theme", next); } catch { /* storage is blocked: the choice lasts for this visit */ }
     setTheme(next);
   }
+  function read(lang: string) {
+    try { localStorage.setItem("lang", lang); } catch { /* storage is blocked: the address carries the choice */ }
+    const next = new URL(location.href);
+    next.searchParams.set("lang", lang);
+    location.assign(next); // a page that is half edited asks first, as for any other way out
+  }
   return (
     <>
       <header className="top">
-        <Link to="/" viewTransition className="brand">Bid review</Link>
-        <a href="https://github.com/Deimos2002/eu-tenders-response-agents">Source</a>
-        <select aria-label="Theme" value={theme} onChange={(e) => choose(e.target.value)}>
-          <option value="">Device theme</option>
-          <option value="light">Light theme</option>
-          <option value="dark">Dark theme</option>
+        <Link to="/" viewTransition className="brand">{t("Bid review")}</Link>
+        <button className="link" lang={french ? "en" : "fr"} onClick={() => read(french ? "en" : "fr")}>{french ? "English" : "Français"}</button>
+        <select aria-label={t("Theme")} value={theme} onChange={(e) => choose(e.target.value)}>
+          <option value="">{t("Device theme")}</option>
+          <option value="light">{t("Light theme")}</option>
+          <option value="dark">{t("Dark theme")}</option>
         </select>
       </header>
       <Outlet />
@@ -45,6 +52,7 @@ const router = createBrowserRouter([{
   ],
 }]);
 
+document.title = t("Bid review");
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { t } from "./text";
 
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -12,7 +13,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
     <dialog ref={ref} aria-label={title} onCancel={onClose}>
       <div className="heading">
         <h2>{title}</h2>
-        <button className="quiet" onClick={onClose}>Close</button>
+        <button className="quiet" onClick={onClose}>{t("Close")}</button>
       </div>
       {children}
     </dialog>

@@ -1,3 +1,5 @@
+import { french, say, t } from "./text";
+
 export type Status = "covered" | "open" | "partial" | "gap" | "unclear" | "out_of_scope";
 export type DeadlineStatus = "open" | "closed" | "unknown";
 export type Coverage = Partial<Record<Status, number>>;
@@ -73,12 +75,12 @@ export class ApiError extends Error {
 async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
+    headers: { "Accept-Language": french ? "fr" : "en", ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {
     const detail = (await res.json().catch(() => null))?.detail;
-    throw new ApiError(typeof detail === "string" ? detail : `Request failed (${res.status})`, res.status);
+    throw new ApiError(typeof detail === "string" ? say(detail) : t("Request failed ({status})", { status: res.status }), res.status);
   }
   return res.json();
 }

@@ -59,7 +59,7 @@ blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--ink); }
 
 /* A table without room for its columns reads row by row. */
 .prose { container-type: inline-size; }
-@container (max-width: 640px) {
+@container (max-width: 680px) {
   .prose :is(table, tbody, tr, td) { display: block; }
   .prose table { overflow: visible; }
   .prose thead { display: none; }
