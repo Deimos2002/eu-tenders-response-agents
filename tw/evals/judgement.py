@@ -1,4 +1,4 @@
-"""Does the graph judge as a careful bid manager would? Compares two judgements with answers written by hand beforehand
+"""Does the graph judge as a careful bid manager would? Compares two judgements with answers written beforehand
 (data/evals/judgement.json), through the same functions the graph runs:
 
 - fit: is each tender the firm's kind of work, read from its specification?

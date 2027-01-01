@@ -1,0 +1,150 @@
+{
+ "_about": "Second blind test. Written from the documents on 1 January 2027, before any AI call on these tenders. Not corrected afterwards.",
+ "blind-3114372": {
+  "docs": [
+   "RC-separate",
+   "CCTP_Lots"
+  ],
+  "fit": [
+   "outside"
+  ],
+  "alone": false,
+  "why": "Writing, recording and translating audio guides for a museum; the web app is a separate call",
+  "decides": [
+   "audio",
+   "content",
+   "translat",
+   "narrat",
+   "script"
+  ]
+ },
+ "blind-3115487": {
+  "docs": [
+   "CBO_RC",
+   "CDC Assist"
+  ],
+  "fit": [
+   "core",
+   "partly"
+  ],
+  "alone": true,
+  "why": "Maintenance of a 1Spatial mapping application for a nuclear site: application maintenance, no record on mapping software, but no minimum set"
+ },
+ "blind-3111122": {
+  "docs": [
+   "_RC_Mise",
+   "_CCTP_Mise"
+  ],
+  "fit": [
+   "outside"
+  ],
+  "alone": false,
+  "why": "Serviced offices, security guards and cleaning",
+  "decides": [
+   "office",
+   "premises",
+   "building",
+   "cleaning",
+   "facilit",
+   "security"
+  ]
+ },
+ "blind-3111392": {
+  "docs": [
+   "RC MAR26",
+   "CCTP MAR26"
+  ],
+  "fit": [
+   "core"
+  ],
+  "alone": true,
+  "why": "Maintenance of two Drupal websites: REF-002, REF-015"
+ },
+ "blind-3117822": {
+  "docs": [
+   "consultation",
+   "CCTP"
+  ],
+  "fit": [
+   "outside",
+   "partly"
+  ],
+  "alone": false,
+  "why": "On-site user support and workstations: no record",
+  "decides": [
+   "support",
+   "workstation",
+   "user",
+   "on-site",
+   "proximit"
+  ]
+ },
+ "blind-3125397": {
+  "docs": [
+   "de la consultation",
+   "Particuli"
+  ],
+  "fit": [
+   "core"
+  ],
+  "alone": true,
+  "why": "Project assistance to prepare web hosting and maintenance contracts: REF-003, REF-013, REF-015"
+ },
+ "blind-3126112": {
+  "docs": [
+   "RC.pdf",
+   "CCTP.pdf"
+  ],
+  "fit": [
+   "core",
+   "partly"
+  ],
+  "alone": false,
+  "why": "Salesforce maintenance: three references maintaining a CRM are the minimum, and the firm has none",
+  "decides": [
+   "CRM",
+   "Salesforce"
+  ]
+ },
+ "blind-3106617": {
+  "docs": [
+   "RC - V2",
+   "CCTP - V1"
+  ],
+  "fit": [
+   "outside"
+  ],
+  "alone": false,
+  "why": "Renting and servicing digital presses",
+  "decides": [
+   "press",
+   "print",
+   "impression",
+   "equipment"
+  ]
+ },
+ "blind-3120717": {
+  "docs": [
+   "RC Vfinale",
+   "2026-49 CCTP.pdf"
+  ],
+  "fit": [
+   "core",
+   "partly"
+  ],
+  "alone": true,
+  "why": "Application maintenance in four lots: the Drupal and the mixed-technology lots suit the firm, BusinessObjects and UiPath do not. No minimum set"
+ },
+ "blind-3108492": {
+  "docs": [
+   "RC_FRBIONET",
+   "04. CCTP"
+  ],
+  "fit": [
+   "core",
+   "partly"
+  ],
+  "alone": true,
+  "why": "Design, development and maintenance of a web platform, hosted by the buyer. No minimum set; biobank experience earns points only"
+ }
+}

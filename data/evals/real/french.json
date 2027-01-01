@@ -1,0 +1,197 @@
+{
+ "_about": "Right answers for real French tenders, written by hand from the documents BEFORE any AI call. Corrected after the first runs: HDS added for fr-services-manages (its rules require it). fit: verdicts a careful bid manager could defend. blockers: things that must stop the firm bidding alone (regex on the app's blocker text). never: false blockers. facts: what the reading must keep (regex on everything it extracted).",
+ "fr-tma-base-nomenclatures": {
+  "docs": [
+   "BCN_-_RC",
+   "BCN_-_CCTP.pdf"
+  ],
+  "fit": [
+   "core"
+  ],
+  "why": "Application maintenance of web applications: REF-001, REF-007",
+  "blockers": [],
+  "facts": {
+   "project manager 5 years": "chef de projet.{0,120}5 ans",
+   "project director 10 years": "directeur de projet.{0,120}10 ans",
+   "references over 3 years": "r.f.rences.{0,200}(trois|3)",
+   "price counts for": "prix"
+  },
+  "alone": true
+ },
+ "fr-tma-geisha-armee": {
+  "docs": [
+   "RC Cand"
+  ],
+  "fit": [
+   "core",
+   "partly"
+  ],
+  "why": "Application maintenance of an access control system; candidature phase only",
+  "blockers": [],
+  "facts": {
+   "turnover floor 5M": "5[ .  ]?000[ .  ]?000|5 ?M",
+   "services over 5 years": "(cinq|5) derni.res ann.es"
+  }
+ },
+ "fr-maintenance-sig": {
+  "docs": [
+   "00_RC",
+   "03_CCTP"
+  ],
+  "fit": [
+   "core",
+   "partly"
+  ],
+  "why": "Maintenance yes, but no record on QGIS",
+  "blockers": [],
+  "facts": {
+   "QGIS": "QGIS",
+   "core tasks cannot be subcontracted": "sous-trait",
+   "price 40 points": "\\b40\\b"
+  },
+  "alone": true
+ },
+ "fr-environnement-collaboratif-cdc": {
+  "docs": [
+   "RC_V2",
+   "CCTP.pdf"
+  ],
+  "fit": [
+   "outside",
+   "partly"
+  ],
+  "why": "Buys a finished secure collaboration platform hosted on SecNumCloud; the firm sells no software",
+  "blockers": [
+   "SecNumCloud"
+  ],
+  "facts": {
+   "SecNumCloud hosting": "SecNumCloud",
+   "security mark under 4/10 eliminates": "4 ?/ ?10|4 sur 10"
+  },
+  "alone": false
+ },
+ "fr-amo-si-anru": {
+  "docs": [
+   "AMOA-SI_CCTP",
+   "CCAP"
+  ],
+  "fit": [
+   "core"
+  ],
+  "why": "IT project management assistance: REF-003, REF-013",
+  "blockers": [],
+  "facts": {
+   "IODA": "IODA",
+   "user support": "accompagnement"
+  },
+  "alone": true
+ },
+ "fr-amo-dsi": {
+  "docs": [
+   "RC - AMOA",
+   "CCTP - AMOA"
+  ],
+  "fit": [
+   "core"
+  ],
+  "why": "IT project management assistance: REF-003, REF-013",
+  "blockers": [],
+  "facts": {
+   "up to 4 winners": "(quatre|\\b4\\b).{0,40}(titulaires|soumissionnaires)",
+   "turnover statement, 3 years": "chiffre.{0,3} d.affaires"
+  },
+  "alone": true
+ },
+ "fr-services-manages": {
+  "docs": [
+   "RC - Infog",
+   "CCTP Lot1 support",
+   "CCTP Lot 2"
+  ],
+  "fit": [
+   "outside",
+   "partly"
+  ],
+  "why": "Workstation support and infrastructure running, not the firm's work",
+  "blockers": [
+   "20000",
+   "HDS"
+  ],
+  "facts": {
+   "two lots": "lot 2",
+   "ISO 20000": "20000",
+   "HDS": "HDS"
+  },
+  "alone": false
+ },
+ "fr-bassins-versants": {
+  "docs": [
+   "RC-et",
+   "CCTP"
+  ],
+  "fit": [
+   "outside",
+   "partly"
+  ],
+  "why": "Hydrology and climate synthesis documents; only data handling is close",
+  "blockers": [],
+  "facts": {
+   "technical mark under 70/100 eliminates": "70",
+   "34 sub-basins": "\\b34\\b"
+  },
+  "alone": false
+ },
+ "fr-antivirus-licences": {
+  "docs": [
+   "RC_ Antivirus_VF",
+   "CCTP_ Antivirus_VF"
+  ],
+  "fit": [
+   "outside"
+  ],
+  "why": "Buys antivirus licences and managed detection; the firm sells no products and runs no SOC",
+  "blockers": [],
+  "facts": {
+   "two lots": "lot 2",
+   "licences": "licence|EDR|EPP"
+  },
+  "alone": false
+ },
+ "fr-support-cedre-onera": {
+  "docs": [
+   "RPC_",
+   "CCTP Cedre"
+  ],
+  "fit": [
+   "outside",
+   "partly"
+  ],
+  "why": "Support of a Fortran scientific computing code on supercomputers; no record",
+  "blockers": [],
+  "facts": {
+   "Fortran": "Fortran",
+   "price 45 points": "\\b45\\b"
+  },
+  "alone": false
+ },
+ "fr-amo-manufactures-m365": {
+  "docs": [
+   "1. RC",
+   "4. CCTP"
+  ],
+  "fit": [
+   "core",
+   "partly"
+  ],
+  "why": "Project assistance and change support for Microsoft 365: REF-003, REF-013",
+  "blockers": [],
+  "unreadable": [
+   "1. RC"
+  ],
+  "facts": {
+   "700 users": "700",
+   "training": "formation"
+  },
+  "alone": true
+ }
+}

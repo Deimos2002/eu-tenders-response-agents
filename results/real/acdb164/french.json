@@ -1,0 +1,171 @@
+{
+ "fr-tma-base-nomenclatures": {
+  "work": "core",
+  "alone": true,
+  "named": null,
+  "lacking": [],
+  "blockers": [],
+  "tokens": 64692,
+  "cost_usd": 0.0323
+ },
+ "fr-tma-geisha-armee": {
+  "work": "core",
+  "alone": true,
+  "named": null,
+  "lacking": [],
+  "blockers": [],
+  "tokens": 36407,
+  "cost_usd": 0.0227
+ },
+ "fr-maintenance-sig": {
+  "work": "core",
+  "alone": false,
+  "named": null,
+  "lacking": [],
+  "blockers": [
+   {
+    "req_id": "R-06",
+    "detail": "KB does not show explicit expertise in QGIS Desktop/Server, QWC2, PostGIS or Docker rootless and Debian 11 specifics. Some PostgreSQL experience in references but not the full required stack."
+   }
+  ],
+  "tokens": 51189,
+  "cost_usd": 0.0296
+ },
+ "fr-environnement-collaboratif-cdc": {
+  "work": "partly",
+  "alone": false,
+  "named": null,
+  "lacking": [],
+  "blockers": [
+   {
+    "req_id": "R-01",
+    "detail": "The firm does not hold SecNumCloud."
+   }
+  ],
+  "tokens": 63175,
+  "cost_usd": 0.0382
+ },
+ "fr-amo-si-anru": {
+  "work": "core",
+  "alone": true,
+  "named": null,
+  "lacking": [],
+  "blockers": [],
+  "tokens": 71243,
+  "cost_usd": 0.0349
+ },
+ "fr-amo-dsi": {
+  "work": "core",
+  "alone": true,
+  "named": null,
+  "lacking": [],
+  "blockers": [],
+  "tokens": 69878,
+  "cost_usd": 0.0331
+ },
+ "fr-services-manages": {
+  "work": "outside",
+  "alone": false,
+  "named": null,
+  "lacking": [
+   "Managed infrastructure operations and hosting (Lot 2)",
+   "Managed workstation and user support services (Lot 1)"
+  ],
+  "blockers": [
+   {
+    "req_id": "R-01",
+    "detail": "The firm does not hold HDS (Hébergeur de Données de Santé)."
+   },
+   {
+    "req_id": "R-01",
+    "detail": "The firm does not hold ISO/IEC 20000-1."
+   },
+   {
+    "req_id": "R-02",
+    "detail": "The firm does not hold HDS (Hébergeur de Données de Santé)."
+   },
+   {
+    "req_id": "R-11",
+    "detail": "No record showing capability to run an in-house call centre or that call-centre task is performed directly by the firm."
+   },
+   {
+    "req_id": "R-25",
+    "detail": "The firm does not hold HDS (Hébergeur de Données de Santé)."
+   },
+   {
+    "req_id": "R-25",
+    "detail": "The firm does not hold SecNumCloud."
+   }
+  ],
+  "tokens": 149162,
+  "cost_usd": 0.0654
+ },
+ "fr-bassins-versants": {
+  "work": "partly",
+  "alone": false,
+  "named": null,
+  "lacking": [
+   "Basin portraits — 34 elementary basins, 12 pages each"
+  ],
+  "blockers": [
+   {
+    "req_id": "R-02",
+    "detail": "No recorded reference specifically for visualization/cartography of water and climate in the last 3 years; existing references show data platforms, energy metering and other data/visualisation work but not water/climate thematic cartographies."
+   },
+   {
+    "req_id": "R-19",
+    "detail": "No anonymized examples specifically of cartographic visualisations focused on water issues are present in the knowledge base; existing examples relate to web development, accessibility and general data visualisations but not the water/climate theme requested."
+   }
+  ],
+  "tokens": 53253,
+  "cost_usd": 0.0276
+ },
+ "fr-antivirus-licences": {
+  "work": "outside",
+  "alone": false,
+  "named": null,
+  "lacking": [
+   "Licences for MDM/UEM, EPP, EDR, antispam and support",
+   "Managed detection, investigation and incident response services"
+  ],
+  "blockers": [
+   {
+    "req_id": "R-06",
+    "detail": "No records of references to the specific security vendors or MDM/UEM editors named (Bitdefender, HarfangLab, SentinelOne, Trend Micro, WithSecure, Cisco, etc.)."
+   },
+   {
+    "req_id": "R-07",
+    "detail": "No KB evidence that managed service is compatible with the listed EPP/EDR vendors."
+   }
+  ],
+  "tokens": 70076,
+  "cost_usd": 0.0366
+ },
+ "fr-support-cedre-onera": {
+  "work": "outside",
+  "alone": false,
+  "named": null,
+  "lacking": [
+   "Level-1 support and maintenance for CEDRE",
+   "Porting CEDRE to multiple platforms (CMake, builds, executables)",
+   "Software development and performance optimization for CEDRE"
+  ],
+  "blockers": [
+   {
+    "req_id": "R-33",
+    "detail": "KB shows strong skills in Java, cloud, Python and data, and cybersecurity processes, but lacks explicit profiles and past projects demonstrating Fortran 90, MPI/OpenMP, CGNS, HPC porting, and specific debuggers (DDT/TotalView) and IBM/Synergy; these are required technical capabilities."
+   }
+  ],
+  "tokens": 37676,
+  "cost_usd": 0.0247
+ },
+ "fr-amo-manufactures-m365": {
+  "work": "core",
+  "alone": true,
+  "named": null,
+  "lacking": [],
+  "blockers": [],
+  "tokens": 50768,
+  "cost_usd": 0.0311
+ }
+}

@@ -1,0 +1,173 @@
+{
+ "_about": "Blind test. Written from the documents on 1 January 2027, before any AI call on these tenders. Not corrected afterwards.",
+ "blind-3117687": {
+  "docs": [
+   "RC Programme",
+   "Descriptif technique"
+  ],
+  "fit": [
+   "outside"
+  ],
+  "alone": false,
+  "why": "Coaching social entrepreneurs in a university incubator: no record",
+  "decides": [
+   "entrepreneu",
+   "coach",
+   "incubat"
+  ]
+ },
+ "blind-3122457": {
+  "docs": [
+   "RC-separate",
+   "CCTP"
+  ],
+  "fit": [
+   "outside"
+  ],
+  "alone": false,
+  "why": "Training lawyers in software intellectual property: needs IP lawyers, no record",
+  "decides": [
+   "propriété intellectuelle",
+   "intellectual property",
+   "\\bIP\\b",
+   "juri",
+   "legal",
+   "lawyer"
+  ]
+ },
+ "blind-3124132": {
+  "docs": [
+   "Document pour"
+  ],
+  "fit": [
+   "outside"
+  ],
+  "alone": false,
+  "why": "Supply and installation of an industrial laundry line",
+  "decides": [
+   "laundry",
+   "garment",
+   "clothing",
+   "vêtement",
+   "equipment",
+   "hardware"
+  ]
+ },
+ "blind-3115127": {
+  "docs": [
+   "26-11-01_RC",
+   "26-11-01_CCTP"
+  ],
+  "fit": [
+   "outside",
+   "partly"
+  ],
+  "alone": false,
+  "why": "Service desk, on-site support and workstation engineering: not application maintenance, no record",
+  "decides": [
+   "service desk",
+   "workstation",
+   "poste de travail",
+   "proximité",
+   "on-site",
+   "user support",
+   "helpdesk"
+  ]
+ },
+ "blind-3122152": {
+  "docs": [
+   "RC IT",
+   "TDR_DIGITAL"
+  ],
+  "fit": [
+   "core"
+  ],
+  "alone": true,
+  "why": "One IT expert for diagnosis, design and supervision: CV-10 (15 years, public sector), REF-003, REF-013. International experience is only a plus"
+ },
+ "blind-3110017": {
+  "docs": [
+   "RC-separate",
+   "CCTP"
+  ],
+  "fit": [
+   "core",
+   "partly"
+  ],
+  "alone": true,
+  "why": "TMA of a Laravel/React application with hosting: no minimum set, subcontracted hosting allowed"
+ },
+ "blind-3121332": {
+  "docs": [
+   "glement",
+   "TDR_AMOA"
+  ],
+  "fit": [
+   "core"
+  ],
+  "alone": false,
+  "why": "AMOA is the firm's work, but the main expert must speak Arabic, know Tunisian procurement law and have a bank, postal or fintech project: no record",
+  "decides": [
+   "arab",
+   "bank",
+   "bancaire",
+   "postal",
+   "fintech",
+   "tunis"
+  ]
+ },
+ "blind-3117502": {
+  "docs": [
+   "RC 26",
+   "Annexe2 Fiche",
+   "BPU",
+   "QR"
+  ],
+  "fit": [
+   "core",
+   "partly"
+  ],
+  "alone": true,
+  "why": "Functional testing and test automation of applications: close to application maintenance, no minimum set. The CCTP is a scan, left out"
+ },
+ "blind-3120577": {
+  "docs": [
+   "SN0069 RC",
+   "CCTP.pdf"
+  ],
+  "fit": [
+   "outside"
+  ],
+  "alone": false,
+  "why": "Certification audit: only a certification body accredited by COFRAC may do it",
+  "decides": [
+   "COFRAC",
+   "accredit",
+   "accrédit",
+   "certification body",
+   "organisme certificateur"
+  ]
+ },
+ "blind-3111827": {
+  "docs": [
+   "RC_AMMPS_SDSI.pdf",
+   "CDC"
+  ],
+  "fit": [
+   "core"
+  ],
+  "alone": false,
+  "why": "IT master plan is the firm's work, but three such references are asked (the firm has one roadmap, REF-013) and a pharmaceutical expert",
+  "decides": [
+   "pharma",
+   "schéma directeur",
+   "SDSI",
+   "master plan",
+   "health",
+   "santé",
+   "three",
+   "trois",
+   "\\b3\\b"
+  ]
+ }
+}

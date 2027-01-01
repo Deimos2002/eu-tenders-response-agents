@@ -1,0 +1,12 @@
+{
+ "_about": "Right answers for real EU tenders, written by hand from the documents BEFORE any AI call, and after the instructions were frozen on the French ones. alone: can the firm bid alone? decides: the condition that settles it (regex, any of them) which the app must name as a blocker or as a main part nobody can do.",
+ "berec-sharepoint": {"docs": ["Part 1_Admin", "Part 2_Tech"], "alone": false, "fit": ["core", "partly", "outside"], "why": "Three SharePoint clients of 50,000 euros each in three years, and two specialists per profile: no SharePoint record", "decides": ["SharePoint"]},
+ "council-service-desk": {"docs": ["Tender_specifications"], "alone": false, "fit": ["outside", "partly"], "why": "Service desk and stock management: 4M euros a year in that field, two contracts of 1M a year, EU SECRET clearance", "decides": ["Service Desk", "clearance", "stock", "Digital Workplace"]},
+ "better-internet-for-kids": {"docs": ["TENDER_SPEC"], "alone": false, "fit": ["outside", "partly"], "why": "Two projects of 1M euros on educational content and pan-European events", "decides": ["educational", "pan-European", "event"]},
+ "online-safety-application": {"docs": ["Corrigendum"], "alone": false, "fit": ["core", "partly"], "why": "Two mobile app projects with different clients, one with secure hardware storage: the firm has one mobile project", "decides": ["mobile"]},
+ "big-data-skills": {"docs": ["22.12"], "alone": false, "fit": ["partly", "outside"], "why": "Three years of similar work on online job adverts and skills analysis", "decides": ["similar services", "job", "skills", "labour"]},
+ "clean-hydrogen-knowledge-hub": {"docs": ["Part 1_Admin", "Part 2_Tech"], "alone": false, "fit": ["core", "partly"], "why": "T2: three projects of 200,000 euros in knowledge management, surveys and statistics", "decides": ["knowledge management", "survey", "statistic", "hydrogen"]},
+ "copernicus-land-consultancy": {"docs": ["Annex I_Tender"], "alone": false, "fit": ["outside", "partly"], "why": "Remote sensing and land monitoring experts", "decides": ["remote sensing", "land", "Copernicus"]},
+ "it-operations-closed-2024": {"docs": ["Part 1 Admin", "Part 2 Tech"], "alone": false, "fit": ["outside", "partly"], "why": "Two contracts running IT infrastructure, 1.5M euros a year, 2.5M turnover in that field", "decides": ["infrastructure", "operations"]},
+ "vending-machines": {"docs": ["Part_1_Admin", "Part 2 _Tech"], "alone": false, "fit": ["outside"], "why": "Vending machines", "decides": ["vending"]}
+}

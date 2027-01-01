@@ -21,6 +21,8 @@ results/**
 !results/multi/20261007-170805_test/rows.jsonl
 !results/*/20261226-1[45]*/summary.json
 !results/*/20261226-1[45]*/rows.jsonl
+!results/real/*/*.json
+results/real/latest/
 data/specs/*__*
 node_modules/
 web/dist/

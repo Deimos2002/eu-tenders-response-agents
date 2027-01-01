@@ -1,0 +1,137 @@
+{
+ "blind-3114372": {
+  "work": "outside",
+  "alone": false,
+  "named": true,
+  "lacking": [
+   "Audio content creation for Lot 1 (30 POI, ~2 min each)",
+   "Audio content creation for Lot 2 (20 POI, ~2 min each)"
+  ],
+  "blockers": [
+   {
+    "req_id": "R-12",
+    "detail": "No records of audio production or existing audioguide samples in the knowledge base."
+   }
+  ],
+  "tokens": 41111,
+  "cost_usd": 0.0238
+ },
+ "blind-3115487": {
+  "work": "outside",
+  "alone": false,
+  "named": null,
+  "lacking": [
+   "Maintenance of SIG based on 1Spatial FRAMEWORK and TELECOM (DEV/PP/PROD)",
+   "Supply and management of 1Spatial product licences (Framework, 1Telecom, Jasper, MapGuide, Maestro)"
+  ],
+  "blockers": [],
+  "tokens": 55677,
+  "cost_usd": 0.0327
+ },
+ "blind-3111122": {
+  "work": "outside",
+  "alone": false,
+  "named": true,
+  "lacking": [
+   "Operated office and administrative spaces (300–450 m²) for 23 people",
+   "Integrated facility management: security, cleaning, maintenance, IT"
+  ],
+  "blockers": [
+   {
+    "req_id": "R-17",
+    "detail": "KB gives overall revenue but contains no evidence about revenue dependency on a single client or percent; cannot demonstrate compliance with ≤50% dependency from available records."
+   }
+  ],
+  "tokens": 40017,
+  "cost_usd": 0.0253
+ },
+ "blind-3111392": {
+  "work": "core",
+  "alone": false,
+  "named": null,
+  "lacking": [],
+  "blockers": [
+   {
+    "req_id": "R-01",
+    "detail": "No registry/inscription document found in the knowledge base."
+   }
+  ],
+  "tokens": 49558,
+  "cost_usd": 0.0263
+ },
+ "blind-3117822": {
+  "work": "outside",
+  "alone": false,
+  "named": true,
+  "lacking": [
+   "On-site user technical support (level 1/2)",
+   "Provide full-time primary support profile on site"
+  ],
+  "blockers": [],
+  "tokens": 34866,
+  "cost_usd": 0.0225
+ },
+ "blind-3125397": {
+  "work": "core",
+  "alone": true,
+  "named": null,
+  "lacking": [],
+  "blockers": [],
+  "tokens": 42218,
+  "cost_usd": 0.0273
+ },
+ "blind-3126112": {
+  "work": "core",
+  "alone": false,
+  "named": true,
+  "lacking": [],
+  "blockers": [
+   {
+    "req_id": "R-03",
+    "detail": "References show application maintenance (TMA) experience but none explicitly for CRM third-party maintenance as requested (no CRM-specific references found)."
+   }
+  ],
+  "tokens": 40499,
+  "cost_usd": 0.0239
+ },
+ "blind-3106617": {
+  "work": "outside",
+  "alone": false,
+  "named": true,
+  "lacking": [
+   "Location and maintenance of 3 digital black & white presses",
+   "Provision and maintenance of 3 operator workstations with controllers"
+  ],
+  "blockers": [
+   {
+    "req_id": "R-06",
+    "detail": "This is a physical printing sample requirement (production and postal delivery). The firm does not supply hardware or produce printed lots."
+   }
+  ],
+  "tokens": 49240,
+  "cost_usd": 0.0289
+ },
+ "blind-3120717": {
+  "work": "core",
+  "alone": false,
+  "named": null,
+  "lacking": [],
+  "blockers": [
+   {
+    "req_id": "R-08",
+    "detail": "KB documents code quality practices but does not state the numeric SonarQube thresholds (coverage %, duplication %, zero criticals) required by the CCTP."
+   }
+  ],
+  "tokens": 97992,
+  "cost_usd": 0.0414
+ },
+ "blind-3108492": {
+  "work": "core",
+  "alone": true,
+  "named": null,
+  "lacking": [],
+  "blockers": [],
+  "tokens": 156802,
+  "cost_usd": 0.0717
+ }
+}
