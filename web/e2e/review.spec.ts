@@ -79,6 +79,18 @@ test("work the firm does not do says so first, and a draft is written only when 
   expect(asked).toEqual([{ tender_id: "468315-2026", live: true, draft_anyway: true }]);
 });
 
+test("a small part nobody can do is said, and does not stop the bid", async ({ page }) => {
+  await page.route("**/api/bids/*", async (route) => {
+    const bid = await (await route.fetch()).json();
+    const items = [{ item: "Website maintenance", main: true, who: "ours", record_ids: ["REF-015"], why: "Same work." },
+      { item: "Penetration tests", main: false, who: "nobody", record_ids: [], why: "No such test in the records." }];
+    await route.fulfill({ json: { ...bid, lacking: [], decision: { verdict: "go", blockers: [], fit: { verdict: "core", items } } } });
+  });
+  await open(page, "468315-2026");
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 2 }).first()).toContainText("The firm can do the main work, but nobody can do 1 smaller part.");
+});
+
 test("a main part nobody can do comes first, with the reason, and is still your choice", async ({ page }) => {
   await open(page, "476811-2026");
   await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("Don't bid alone: nobody at the firm can do a main part of the work.");

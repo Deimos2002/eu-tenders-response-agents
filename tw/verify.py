@@ -187,6 +187,8 @@ def invented_partners(text: str) -> list[dict]:
 # "ISO 27001, SecNumCloud where applicable", "such as", "on request": the buyer names it without insisting on it.
 NOT_INSISTED = re.compile(r"le cas echeant|(?:lorsque?|si|when|where|if) (?:it is |c'est )?applicable|par ex|\be\.g|\btel(?:le)?s? que|such as"
                           r"|sur demande|on request|recommand|recommend|souhait|desirable|optional|facultati")
+# "audit de certification HDS", "a course on HDS": the certificate is what the work is about, not what the bidder must hold.
+WORKED_ON = re.compile(r"\b(?:audits?|formations?|training|courses?|delivrer|issue)\b(?:(?!certifiee?s?\b|certified|heberge|hosting|detenir|hold)[^.;]){0,90}$")
 INSISTED = re.compile(r"obligatoire|requis|exige|required|mandatory|\bmust\b")
 
 
@@ -194,7 +196,13 @@ def missing_certifications(text: str, kb: dict | None = None) -> list[str]:
     """Names of the certifications the firm does NOT hold that `text` (a requirement) insists on."""
     sentences = re.split(r"(?<=[^.\s]{3})[.;]\s+", _folded(text))
     return [name for name, held in known_certifications(kb).items() if not held
-            and any(_mentions(s, name) and (INSISTED.search(s) or not NOT_INSISTED.search(s)) for s in sentences)]
+            and any(_mentions(s, name) and (INSISTED.search(s) or not (NOT_INSISTED.search(s) or _worked_on(s, name))) for s in sentences)]
+
+
+def _worked_on(sentence: str, name: str) -> bool:
+    """Every mention of the certificate follows a word such as "audit": up to the last one, nothing says the bidder holds it."""
+    before = next((sentence[:n] for n in range(len(sentence) + 1) if _mentions(sentence[:n], name)), "")
+    return bool(WORKED_ON.search(before))
 
 
 def missing_certification(text: str, kb: dict | None = None) -> str | None:

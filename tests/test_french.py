@@ -47,6 +47,12 @@ def test_sentences_with_a_name_or_a_number(english, said):
     assert french.say(english) == said
 
 
+def test_the_reason_written_by_code_has_its_french():
+    from tw.agents.multi import NO_PROJECT
+
+    assert french.say(NO_PROJECT) != NO_PROJECT
+
+
 def test_every_issue_of_the_checks_has_its_french():
     from tw import findings
 

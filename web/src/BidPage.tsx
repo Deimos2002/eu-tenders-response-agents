@@ -42,12 +42,16 @@ export function BidPage() {
 }
 
 /** The answer to "do we bid?", in one or two sentences. */
-function verdict(fit: Fit["verdict"], lacking: number, missing: string[], left: number): string {
+function verdict({ verdict: fit, items }: Fit, lacking: number, missing: string[], left: number): string {
   if (fit === "outside") return t("Don't bid: this isn't the firm's kind of work.");
   if (lacking) return t(lacking === 1 ? "Don't bid alone: nobody at the firm can do a main part of the work." : "Don't bid alone: nobody at the firm can do the main parts of the work.");
   if (missing.length) return t(missing.length === 1 ? "You can't bid alone: {names} is missing." : "You can't bid alone: {names} are missing.", { names: list(missing) });
   const rest = left ? ` ${many(left, "{n} thing needs you", "{n} things need you")}.` : "";
-  return `${t(fit === "partly" ? "The firm can do part of this work." : "No missing requirement found.")}${rest}`;
+  const small = items.filter((i) => !i.main && i.who === "nobody").length;
+  const found = fit === "partly" ? t("The firm can do part of this work.")
+    : small ? many(small, "The firm can do the main work, but nobody can do {n} smaller part.", "The firm can do the main work, but nobody can do {n} smaller parts.")
+    : t("No missing requirement found.");
+  return `${found}${rest}`;
 }
 
 function Review({ bid }: { bid: Bid }) {
@@ -188,7 +192,7 @@ function Review({ bid }: { bid: Bid }) {
       ) : (
         <>
           <div className="verdict">
-            <h2>{verdict(fit.verdict, bid.lacking.length, [...new Set(missing.map((r) => r.name))], left)}</h2>
+            <h2>{verdict(fit, bid.lacking.length, [...new Set(missing.map((r) => r.name))], left)}</h2>
             {fit.verdict !== "outside" && bid.lacking.map((l) => <p key={l.item}><strong>{l.item}.</strong> {l.why}</p>)}
             {fit.verdict !== "outside" && bid.lacking.length > 0 && missing.length > 0 && <p>{t("Also missing: {names}.", { names: list([...new Set(missing.map((r) => r.name))]) })}</p>}
             {closed && <p>{t("Approved. This text is locked and waits in the outbox.")}</p>}

@@ -51,7 +51,8 @@ def test_fit_is_decided_from_records_not_from_the_model_word():
     assert validate_fit({"items": [item]})["verdict"] == "outside"  # "ours" with no project to show for it
     assert validate_fit({"items": [item | {"record_ids": ["REF-999"]}]})["verdict"] == "outside"
     assert validate_fit({"items": [item | {"record_ids": ["REF-007"]}]})["verdict"] == "core"
-    assert validate_fit({"items": [item | {"record_ids": ["REF-007"]}, item | {"main": False, "who": "nobody"}]})["verdict"] == "partly"
+    assert validate_fit({"items": [item | {"record_ids": ["REF-007"]}, item | {"main": False, "who": "nobody"}]})["verdict"] == "core"  # a small part missing does not change the kind of work
+    assert validate_fit({"items": [item | {"record_ids": ["REF-007"]}, item | {"who": "nobody"}]})["verdict"] == "partly"
     assert validate_fit({"items": [item | {"who": "partner", "record_ids": ["PART-01"]}]})["verdict"] == "partly"
     assert validate_fit({"items": [item | {"who": "partner", "record_ids": []}]})["verdict"] == "outside"
     assert validate_fit({})["verdict"] == "unknown"  # never a fit by default
@@ -73,16 +74,17 @@ def _with(llm, **answers):
     return llm
 
 
-OUTSIDE = {"items": [{"item": "Maintenance de radars", "main": True, "who": "nobody", "record_ids": [], "why": "No radar work in the records"}]}
+RADAR = {"submit_work": lambda m: {"items": [{"item": "Maintenance de radars", "main": True}]},
+         "submit_fit": lambda m: {"items": [{"number": 1, "who": "nobody", "record_ids": [], "why": "No radar work in the records"}]}}
 
 
 def test_work_that_is_not_ours_is_not_drafted_unless_asked():
     llm, seen = scripted_model(load_gold(TID))
-    res = asyncio.run(run_multi(TID, _with(llm, submit_fit=lambda m: OUTSIDE), draft_anyway=False))
+    res = asyncio.run(run_multi(TID, _with(llm, **RADAR), draft_anyway=False))
     assert res.finished and res.error is None and res.draft == "" and seen["writer"] == 0
     assert res.decision["fit"]["verdict"] == "outside" and res.decision["fit"]["items"][0]["why"] == "No radar work in the records"
     llm, seen = scripted_model(load_gold(TID))
-    res = asyncio.run(run_multi(TID, _with(llm, submit_fit=lambda m: OUTSIDE)))
+    res = asyncio.run(run_multi(TID, _with(llm, **RADAR)))
     assert res.draft and "Maintenance de radars" in json.dumps(seen["writer_prompts"], ensure_ascii=False)  # told what to leave out
 
 

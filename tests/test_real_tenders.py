@@ -62,7 +62,13 @@ def test_a_text_without_breaks_is_still_cut(monkeypatch):
     ("Respecter la politique de s\u00e9curit\u00e9 (RGPD, SecNumCloud lorsque applicable).", False),
     ("Provide audit reports on request, such as SecNumCloud reports.", False),
     ("Fournir les rapports de certification (ISO 27001, SecNumCloud, etc.) sur demande.", False),
-    ("Montant estim\u00e9 : 20000 euros.", False)])
+    ("Montant estim\u00e9 : 20000 euros.", False),
+    ("L'organisme est accr\u00e9dit\u00e9 COFRAC pour d\u00e9livrer la certification HDS.", False),
+    ("R\u00e9aliser l'audit de certification HDS de l'h\u00f4pital en septembre 2027.", False),
+    ("Chiffrer des formations sur les \u00e9volutions des r\u00e9f\u00e9rentiels ISO 27001 et HDS.", False),
+    ("Apr\u00e8s un audit, le titulaire reste certifi\u00e9 HDS.", True),
+    ("Rapports d'audit et h\u00e9bergement HDS.", True),
+    ("Audit de certification HDS obligatoire de l'h\u00e9bergeur.", True)])
 def test_only_a_certificate_the_buyer_insists_on_blocks_a_bid(text, blocked):
     found = bid_decision([{"id": "R-01", "text": text, "mandatory": True, "points": None}], [])["blockers"]
     assert bool(found) is blocked
@@ -109,3 +115,45 @@ def test_references_of_a_product_are_not_past_projects():
     raw = {"requirements": [req("R-01", text), req("R-02", "At least 24 similar references", kind="condition")]}
     reqs = multi.validate_requirements(raw, labelled=False)["requirements"]
     assert [b["req_id"] for b in bid_decision(reqs, [])["blockers"]] == ["R-02"]
+
+
+@pytest.mark.parametrize("text, blocks", [
+    ("Le candidat doit disposer d'un certificat de signature \u00e9lectronique eIDAS.", False),
+    ("The bid is signed with a qualified electronic signature certificate", False),
+    ("Respecter le budget maximum de 19 000 \u20ac TTC par an.", False),
+    ("Le profil propos\u00e9 doit d\u00e9tenir un dipl\u00f4me de niveau master en informatique.", False),
+    ("Un juriste dipl\u00f4m\u00e9 avec 5 ans d'exp\u00e9rience.", True),
+    ("Three projects on electronic signature services", True),
+    ("Trois r\u00e9f\u00e9rences en hydrologie", True)])
+def test_what_no_record_could_show_is_no_reason_not_to_bid(text, blocks):
+    reqs = multi.validate_requirements({"requirements": [req("R-01", text, kind="condition")]}, labelled=False)["requirements"]
+    evidence = multi.normalise_evidence([{"req_id": "R-01", "status": "gap", "evidence_ids": [], "lacks": "certificate"}], reqs)
+    assert bool(bid_decision(reqs, evidence)["blockers"]) is blocks
+
+
+def test_a_main_part_needs_a_past_project_not_only_methods_and_people():
+    """The training method made coaching entrepreneurs, and a course on software law, the firm's own work."""
+    item = {"item": "Coach entrepreneurs", "main": True, "who": "ours", "record_ids": ["MET-018", "CV-10"], "why": "Records show training."}
+    got = multi.validate_fit({"items": [item, item | {"main": False}]})
+    assert got["verdict"] == "outside" and [i["who"] for i in got["items"]] == ["nobody", "ours"]
+    assert got["items"][0]["why"] == multi.NO_PROJECT and got["items"][0]["record_ids"] == []
+    assert multi.validate_fit({"items": [item | {"record_ids": ["MET-001", "REF-001"]}]})["verdict"] == "core"
+
+
+def test_what_is_main_is_settled_without_the_firm_s_records():
+    """Asked together, the model called the small part the firm can do the main one, and the support desk a detail."""
+    asked = []
+
+    class Two:
+        def complete(self, messages, tools, **_):
+            name = tools[0]["function"]["name"]
+            asked.append((name, messages[-1]["content"]))
+            items = ([{"item": "Support desk", "main": True}, {"item": "Application support", "main": False}] if name == "submit_work" else
+                     [{"number": 2, "who": "ours", "record_ids": ["REF-001"], "why": "TMA", "main": True}])
+            call = {"function": {"name": name, "arguments": json.dumps({"items": items})}}
+            return type("C", (), {"message": {"tool_calls": [call]}, "input_tokens": 1, "output_tokens": 1, "model": "fake", "latency_s": 0.0, "cached": False})()
+
+    got = multi.judge_fit(Two(), multi.Usage(), {"scope": ["Desk", "Apps"]})
+    assert [n for n, _ in asked] == ["submit_work", "submit_fit"] and "REF-001" not in asked[0][1] and "REF-001" in asked[1][1]
+    assert got["verdict"] == "outside" and [(i["item"], i["main"], i["who"]) for i in got["items"]] == [
+        ("Support desk", True, "nobody"), ("Application support", False, "ours")]

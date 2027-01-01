@@ -374,7 +374,8 @@
   "a date or a duration": "une date ou une durée",
   "proof beyond the firm's general profile": "une preuve plus précise que le profil général de l'entreprise",
   "No record names this partner or supplier.": "Aucune fiche ne cite ce partenaire ou ce fournisseur.",
-  "No record in the knowledge base meets it.": "Aucune fiche de l'entreprise n'y répond."
+  "No record in the knowledge base meets it.": "Aucune fiche de l'entreprise n'y répond.",
+  "The records show no past project of this kind, only methods or people.": "Les fiches ne montrent aucun projet passé de ce genre, seulement des méthodes ou des personnes."
  },
  "records": {
   "CERT-ISO27001": "la gestion de la sécurité de l'information pour le conseil, le développement et la maintenance d'applications (pas l'hébergement)",

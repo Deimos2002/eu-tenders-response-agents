@@ -118,6 +118,8 @@ const FR = {
   "You can't bid alone: {names} is missing.": "Vous ne pouvez pas répondre seuls. Il manque : {names}.",
   "You can't bid alone: {names} are missing.": "Vous ne pouvez pas répondre seuls. Il manque : {names}.",
   "The firm can do part of this work.": "L'entreprise peut faire une partie de ce travail.",
+  "The firm can do the main work, but nobody can do {n} smaller part.": "L'entreprise sait faire l'essentiel, mais personne ne sait faire {n} petite partie.",
+  "The firm can do the main work, but nobody can do {n} smaller parts.": "L'entreprise sait faire l'essentiel, mais personne ne sait faire {n} petites parties.",
   "No missing requirement found.": "Aucune exigence manquante.",
   "Also missing: {names}.": "Il manque aussi : {names}.",
   "Approved. This text is locked and waits in the outbox.": "Approuvé. Le texte est verrouillé et attend dans la boîte d'envoi.",
