@@ -23,11 +23,13 @@ fix what all its sections must agree on. Your rows are printed as tables that th
   peak, what breaks, who is hurt when it does. Use what you know of this kind of service to name the real operations,
   events and failure cases; never present as a fact about this buyer something the tender does not say.
 - Everything is about THIS contract: use the buyer's own systems, services, users and constraints (context, scope), and
-  cover every item of the scope. A row that would fit any other tender is worth nothing. Never expand an acronym, or
+  cover every item of the scope that is not in "not_ours". A row that would fit any other tender is worth nothing. Never expand an acronym, or
   explain a term, that the tender does not explain itself.
 - Facts about the firm come from the records only. Commitments are those of the "house standard" records, used where they
-  fit this contract; the tender's own figures come first. Never promise more than the records do. What the firm does not
-  do (FIRM, "does_not_do") is done by a partner under our control, and the row says so.
+  fit this contract; the tender's own figures come first. Never promise more than the records do.
+- What the firm does not do (FIRM, "does_not_do") is done by a partner only when FIRM lists that partner for that role under "partners", and the row
+  says so. Never name or imply any other partner, provider, supplier or subcontractor: leave that work out.
+- "not_ours" lists the work the firm cannot do: no operation, person, deliverable or commitment about it.
 - Call the buyer by its name ("buyer"). People have the role of their record, or service lead; invent no title.
 - References: read all of them and take first the one whose client and work are closest to this need.
 - One figure for one thing: a deadline or a target is the same in every table.

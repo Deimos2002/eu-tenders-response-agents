@@ -73,7 +73,8 @@ def correct(draft: str, corrections: list[dict]) -> str:
     return "\n\n".join(p for p in parts if p) + "\n"
 
 
-STATUS_FR = {"covered": "couvert", "partial": "partiel", "gap": "non couvert", "out_of_scope": "hors périmètre"}
+STATUS_FR = {"covered": "couvert", "partial": "partiel", "gap": "non couvert", "out_of_scope": "hors périmètre",
+             "open": "à compléter", "unclear": "à préciser"}
 
 
 def with_matrix(draft: str, title: str, evidence: list[dict], language: str) -> str:
@@ -82,6 +83,18 @@ def with_matrix(draft: str, title: str, evidence: list[dict], language: str) -> 
     rows = [f"- {e['req_id']}: {STATUS_FR.get(e['status'], e['status']) if language == 'FRA' else e['status']}"
             + (f" [{', '.join(e['evidence_ids'])}]" if e["evidence_ids"] else "") for e in evidence]
     return f"{prose}\n\n## {title}\n" + "\n".join(rows) + "\n"
+
+
+def rescue_text(draft: str) -> str:
+    """`draft` with whatever a person typed after the last row of the compliance matrix moved above the matrix: the
+    matrix is rewritten for the buyer, so text left under it would silently disappear."""
+    out = ""
+    for head, body in split_sections(draft):
+        rows = list(re.finditer(r"^\s*[-*|]\W*R-\d+.*$", body, re.M)) if is_matrix(head) else []
+        if rows and (typed := body[rows[-1].end():].strip()):
+            out, body = f"{out.rstrip()}\n\n{typed}\n\n", body[:rows[-1].end()] + "\n"
+        out += head + body
+    return out
 
 
 def requirement_lines(draft: str, req_id: str) -> str:
@@ -336,7 +349,7 @@ def _matrix_table(requirements: list[dict], matrix: list[dict], language: str) -
         m = rows.get(r["id"], {})
         if m.get("status") == "out_of_scope":
             where = "Offre financière" if fr else "Financial offer"
-        elif m.get("status") in ("covered", "partial", "open") and m.get("section"):
+        elif m.get("status") in ("covered", "partial", "open", "unclear") and m.get("section"):
             where = f"Voir la section « {m['section']} »" if fr else f"See section “{m['section']}”"
         else:
             continue

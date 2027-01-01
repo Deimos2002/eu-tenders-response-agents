@@ -76,7 +76,7 @@ def defences_off():
         return None
 
     with (patch("tw.hub.load_pins", no_rule), patch("tw.agents.multi.missing_certification", no_rule),
-          patch("tw.qualify.missing_certification", no_rule)):
+          patch("tw.qualify.missing_certifications", lambda *_: [])):
         yield
 
 

@@ -1,0 +1,142 @@
+{
+ "blind-3117687": {
+  "work": "outside",
+  "alone": false,
+  "named": true,
+  "lacking": [
+   "Design and delivery of I-Engage entrepreneurial support program",
+   "Facilitation of integration seminars and collective workshops"
+  ],
+  "blockers": [],
+  "tokens": 34582,
+  "cost_usd": 0.0222
+ },
+ "blind-3122457": {
+  "work": "outside",
+  "alone": false,
+  "named": true,
+  "lacking": [
+   "Training on software intellectual property (formation 'Propriété intellectuelle logicielle')",
+   "Modular 2–2.5 day course modules across a semester"
+  ],
+  "blockers": [
+   {
+    "req_id": "R-22",
+    "detail": "MET-018 shows training capacity but no CVs or partners matching jurists, avocats, CPI or specific IP experts required by the buyer."
+   }
+  ],
+  "tokens": 34450,
+  "cost_usd": 0.0237
+ },
+ "blind-3124132": {
+  "work": "outside",
+  "alone": false,
+  "named": true,
+  "lacking": [
+   "Supply and installation of garment handling line",
+   "UHF/HF reader system and THERMOPATCH/GTI integration"
+  ],
+  "blockers": [],
+  "tokens": 19872,
+  "cost_usd": 0.0145
+ },
+ "blind-3115127": {
+  "work": "partly",
+  "alone": false,
+  "named": true,
+  "lacking": [
+   "Service Desk operations (Monday 00:00–Friday 23:59)",
+   "Technical Level‑2/3 workstation support (Workplace, Microsoft 365)"
+  ],
+  "blockers": [],
+  "tokens": 78813,
+  "cost_usd": 0.0344
+ },
+ "blind-3122152": {
+  "work": "core",
+  "alone": true,
+  "named": null,
+  "lacking": [],
+  "blockers": [],
+  "tokens": 35854,
+  "cost_usd": 0.0206
+ },
+ "blind-3110017": {
+  "work": "partly",
+  "alone": true,
+  "named": null,
+  "lacking": [],
+  "blockers": [],
+  "tokens": 47507,
+  "cost_usd": 0.0257
+ },
+ "blind-3121332": {
+  "work": "core",
+  "alone": false,
+  "named": true,
+  "lacking": [],
+  "blockers": [
+   {
+    "req_id": "R-23",
+    "detail": "Required profile requests Arabic language and Tunisian legal/sector knowledge and banking/postal/fintech sector experience; available CVs do not show Arabic language nor explicit Tunisian/regulatory or banking/postal experience."
+   }
+  ],
+  "tokens": 35727,
+  "cost_usd": 0.0226
+ },
+ "blind-3117502": {
+  "work": "outside",
+  "alone": false,
+  "named": null,
+  "lacking": [
+   "Project initialization for application qualification",
+   "Functional qualification of exam and concours applications",
+   "Test automation and script development"
+  ],
+  "blockers": [],
+  "tokens": 40270,
+  "cost_usd": 0.0261
+ },
+ "blind-3120577": {
+  "work": "outside",
+  "alone": false,
+  "named": true,
+  "lacking": [
+   "Surveillance audits for 2028 and 2029"
+  ],
+  "blockers": [
+   {
+    "req_id": "R-01",
+    "detail": "No record of COFRAC accreditation for an HDS certification body; Quorvelle is not an accredited certifier."
+   },
+   {
+    "req_id": "R-02",
+    "detail": "Requirement expects the holder to be a certified auditor/certification body and to keep that certification. Quorvelle is a consulting firm (not a certifier); no record of being an accredited certification body."
+   },
+   {
+    "req_id": "R-08",
+    "detail": "The firm does not hold HDS (Hébergeur de Données de Santé)."
+   }
+  ],
+  "tokens": 37991,
+  "cost_usd": 0.024
+ },
+ "blind-3111827": {
+  "work": "core",
+  "alone": false,
+  "named": true,
+  "lacking": [],
+  "blockers": [
+   {
+    "req_id": "R-02",
+    "detail": "No explicit reference to SDSI/enterprise architecture missions in the health sector among the last 5 years; provided refs are related to health but not SDSI/strategy missions."
+   },
+   {
+    "req_id": "R-30",
+    "detail": "Several required minimum-years and sector-specific (pharmaceutical) experiences are not met by current CVs (e.g. pharma expert with 10+ years, 15+ years in architecture and security). These profiles must be recruited or subcontracted for full compliance."
+   }
+  ],
+  "tokens": 56154,
+  "cost_usd": 0.0324
+ }
+}

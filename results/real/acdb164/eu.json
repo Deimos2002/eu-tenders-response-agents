@@ -1,0 +1,210 @@
+{
+ "berec-sharepoint": {
+  "work": "partly",
+  "alone": false,
+  "named": true,
+  "lacking": [],
+  "blockers": [
+   {
+    "req_id": "R-02",
+    "detail": "No references show SharePoint experience in 2023-2025 with contracts ≥ €50k."
+   },
+   {
+    "req_id": "R-05",
+    "detail": "No SharePoint Architect CV or Microsoft SharePoint/M365 certification in KB."
+   },
+   {
+    "req_id": "R-06",
+    "detail": "No SharePoint Consultant/Analyst CV or Microsoft SharePoint/M365 certification in KB."
+   },
+   {
+    "req_id": "R-07",
+    "detail": "No SharePoint Engineer CV or Microsoft SharePoint/M365 certification in KB."
+   }
+  ],
+  "tokens": 49657,
+  "cost_usd": 0.0301
+ },
+ "council-service-desk": {
+  "work": "outside",
+  "alone": false,
+  "named": true,
+  "lacking": [
+   "Service Desk (first-line incident and request handling)",
+   "Digital Workplace support, installation/configuration, logistics & moves",
+   "Equipment life cycle and stock management"
+  ],
+  "blockers": [
+   {
+    "req_id": "R-01",
+    "detail": "Turnover figures available for 2024 and 2025 but not for three consecutive past financial years and not broken down by the requested service categories."
+   },
+   {
+    "req_id": "R-09",
+    "detail": "KB shows security practices and SAL/RESTRICTED handling but contains no evidence of EU SECRET clearances or that 25% of on-site technicians hold/are in validation for this clearance."
+   },
+   {
+    "req_id": "R-10",
+    "detail": "KB contains company languages and some CVs but does not demonstrate the required counts of Service Desk agents with specific language levels, MCSA/MOS certification rates, macOS/UC/SharePoint expertise, criminal-record certifications or confidentiality agreements."
+   },
+   {
+    "req_id": "R-11",
+    "detail": "No evidence in KB of MR2 staffing meeting the diploma/experience and certification percentages and language-level mix required."
+   },
+   {
+    "req_id": "R-12",
+    "detail": "No evidence in KB that MR3 profiles meet the specific language, education/experience and certification requirements."
+   },
+   {
+    "req_id": "R-13",
+    "detail": "No evidence in KB that MR4 profiles meet the stated language/interpersonal/testing/training requirements."
+   },
+   {
+    "req_id": "R-14",
+    "detail": "KB includes some senior profiles but does not demonstrate availability or counts for all MR5–MR10 profiles with the exact certification/language/experience matrix and confidentiality/clean-record confirmations."
+   },
+   {
+    "req_id": "R-15",
+    "detail": "Company headcount and MET-011 staffing rules exist, but KB does not show a committed baseline of 39 FTEs with the exact role breakdown at contract start."
+   }
+  ],
+  "tokens": 49534,
+  "cost_usd": 0.0322
+ },
+ "better-internet-for-kids": {
+  "work": "core",
+  "alone": false,
+  "named": false,
+  "lacking": [],
+  "blockers": [
+   {
+    "req_id": "R-07",
+    "detail": "No record of team members with experience working with children under 18 preparing them for public speaking."
+   }
+  ],
+  "tokens": 59999,
+  "cost_usd": 0.0318
+ },
+ "online-safety-application": {
+  "work": "core",
+  "alone": false,
+  "named": true,
+  "lacking": [],
+  "blockers": [
+   {
+    "req_id": "R-03",
+    "detail": "Only one qualifying mobile project found (REF-005). No record of secure execution/storage (TEE/Secure Enclave) in any project."
+   },
+   {
+    "req_id": "R-07",
+    "detail": "No lawyer/researcher with an EU law degree and ≥5 years' professional experience in data protection is present in records. CV-06 has GDPR expertise but is not documented as a lawyer. No clear software engineer with explicit ≥5 years in data protection engineering is present."
+   },
+   {
+    "req_id": "R-10",
+    "detail": "No record of staff with ≥2 years' experience working with competent national bodies supporting victims/bystanders reporting cyberbullying/online harms."
+   }
+  ],
+  "tokens": 53848,
+  "cost_usd": 0.0317
+ },
+ "big-data-skills": {
+  "work": "core",
+  "alone": false,
+  "named": true,
+  "lacking": [],
+  "blockers": [
+   {
+    "req_id": "R-07",
+    "detail": "Some core roles available (project manager, data specialists) but the bidder has no Labour market intelligence expert nor the required roster of country experts for the specified countries. CVs do not cover all named country experts."
+   },
+   {
+    "req_id": "R-09",
+    "detail": "Some relevant experts exist (PM, data engineers/scientists) but senior big data specialist (≥15 years) and labour market intelligence and country experts with required experience/diplomas are missing from KB. Provide CVs or recruitments as required."
+   }
+  ],
+  "tokens": 43390,
+  "cost_usd": 0.029
+ },
+ "clean-hydrogen-knowledge-hub": {
+  "work": "core",
+  "alone": false,
+  "named": true,
+  "lacking": [],
+  "blockers": [
+   {
+    "req_id": "R-07",
+    "detail": "Only two qualifying data/knowledge projects in KB; one more project >=EUR200,000 in required domains within last 3 years is missing."
+   },
+   {
+    "req_id": "R-08",
+    "detail": "Only two projects delivered in English in last 3 years in KB; requirement asks for at least three."
+   }
+  ],
+  "tokens": 50037,
+  "cost_usd": 0.0304
+ },
+ "copernicus-land-consultancy": {
+  "work": "outside",
+  "alone": false,
+  "named": true,
+  "lacking": [
+   "Feasibility and scalability assessments for new CLMS products",
+   "Operationalisation and deployment planning of CLMS products/workflows",
+   "Integration of new sensors and processing methodologies"
+  ],
+  "blockers": [
+   {
+    "req_id": "R-04",
+    "detail": "No record documents leadership/management of large-scale land monitoring or remote-sensing projects nor explicit PM² experience."
+   },
+   {
+    "req_id": "R-05",
+    "detail": "No KB record demonstrates Copernicus/CLMS/ESA mission experience, hyperspectral/SAR or use of AI foundation models in remote sensing workflows."
+   },
+   {
+    "req_id": "R-06",
+    "detail": "Although multiple past projects exceed EUR 300,000 in the last 4 years, none in the KB are documented as similar (land/remote-sensing/ecosystem mapping) projects meeting the stated subject-matter similarity."
+   }
+  ],
+  "tokens": 48056,
+  "cost_usd": 0.0269
+ },
+ "it-operations-closed-2024": {
+  "work": "partly",
+  "alone": false,
+  "named": true,
+  "lacking": [
+   "Operations and engineering of IT infrastructures during normal service hours"
+  ],
+  "blockers": [
+   {
+    "req_id": "R-24",
+    "detail": "The firm does not hold ISO 14001."
+   }
+  ],
+  "tokens": 58629,
+  "cost_usd": 0.0285
+ },
+ "vending-machines": {
+  "work": "outside",
+  "alone": false,
+  "named": true,
+  "lacking": [
+   "Provision, installation and operation of vending machines",
+   "Supply and sale of food and beverage products via machines",
+   "Replenishment, servicing and preventive maintenance of machines"
+  ],
+  "blockers": [
+   {
+    "req_id": "R-06",
+    "detail": "No vending machine service contracts in the reference list; no past contract matching provision and operation of vending machine services of value ≥ EUR 25,000 in last three years."
+   },
+   {
+    "req_id": "R-07",
+    "detail": "No vending contract references to supply start/end dates, value and client statements as requested for T1."
+   }
+  ],
+  "tokens": 54891,
+  "cost_usd": 0.0283
+ }
+}

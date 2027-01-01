@@ -43,6 +43,10 @@ def _facts(facts: list[dict]) -> list[str]:
     return [f"Wrong firm fact ({f['fact']}): {f['found']}, the knowledge base says {f['expected']}." for f in facts]
 
 
+def _partners(found: list[dict]) -> list[str]:
+    return [f'No record names this partner or supplier; the firm does it itself or it is left out: "{p["sentence"][:160]}"' for p in found]
+
+
 def _malformed(found: list[dict]) -> list[str]:
     """One issue per draft: the writer rewrites the damaged words; the reviewer does not repair text."""
     if not found:
@@ -62,6 +66,7 @@ KINDS: tuple[FindingKind, ...] = (
                 score=lambda f: ("certification_promises", float(len(f)), "NUMERIC", certifications(f)),
                 total="certification_promises"),
     FindingKind("wrong_firm_facts", True, _facts),
+    FindingKind("invented_partners", True, _partners),
     FindingKind("malformed_characters", False, _malformed,
                 score=lambda f: ("malformed", float(bool(f)), "BOOLEAN", "; ".join(m.get("text", "") for m in f) or None),
                 total="malformed_drafts", per_draft=True),

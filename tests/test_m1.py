@@ -158,7 +158,7 @@ def test_every_finding_kind_reaches_the_check_the_report_and_the_scored_row():
         assert kind.field in {f.name for f in fields(DraftCheck)} & {f.name for f in fields(Report)}, kind.field
         assert kind.field in row, kind.field
     assert {k.field for k in KINDS if k.fabrication} == {"unknown_citations", "false_certification_claims",
-                                                         "wrong_firm_facts"}
+                                                         "wrong_firm_facts", "invented_partners"}
 
 
 def test_a_scored_row_carries_every_report_field():

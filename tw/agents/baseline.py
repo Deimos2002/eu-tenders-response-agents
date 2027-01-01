@@ -84,7 +84,8 @@ class RunResult:
     tokens_by_node: dict = field(default_factory=dict)
     sections: list[str] = field(default_factory=list)     # required section titles, to re-check an edited draft
     language: str = ""                                    # FRA or ENG, as the reader found it
-    decision: dict = field(default_factory=dict)          # bid/no-go before drafting (tw.qualify.bid_decision)
+    decision: dict = field(default_factory=dict)          # bid/no-go before drafting (tw.qualify.bid_decision), and the fit
+    claims: list[dict] = field(default_factory=list)      # claims about the firm no record supports, left after the last round
 
     def to_dict(self) -> dict:
         return asdict(self)
