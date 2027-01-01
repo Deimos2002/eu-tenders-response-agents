@@ -10,14 +10,11 @@ requires-python = ">=3.12"
 license = { text = "MIT" }
 dependencies = [
     "langgraph>=1.2",
-    "langchain-core>=1.6",
     "mcp>=1.30",
-    "langchain-mcp-adapters>=0.3",
     "pydantic>=2.13",
     "httpx>=0.28",
     "fastapi>=0.141",
     "uvicorn>=0.54",
-    "duckdb>=1.5",
     "psycopg[binary]>=3.2",
     "python-docx>=1.1",
 ]
