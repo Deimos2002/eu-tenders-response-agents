@@ -1,0 +1,9 @@
+#saved-bar { box-sizing: border-box; height: 44px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  background: #202226; color: #fff; font: 14px/1.3 system-ui, sans-serif; }
+#saved-bar p { margin: 0; display: flex; flex-wrap: wrap; gap: 0 10px; min-width: 0; max-width: none; color: inherit; font: inherit; }
+#saved-bar b { color: inherit; font-weight: 600; }
+#saved-bar span { color: #d3d6db; }
+#saved-bar a { flex: none; padding: 6px 12px; border-radius: 6px; background: #fff; color: #202226; font-weight: 600; text-decoration: none; }
+#saved-bar a:hover { background: #e4e6ea; }
+#saved-bar a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 520px) { #saved-bar { height: 56px; padding: 0 12px; } #saved-bar span { font-size: 12px; } }
