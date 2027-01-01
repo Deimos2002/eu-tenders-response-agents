@@ -92,5 +92,5 @@ export const api = {
   bid: (id: string) => call<Bid>(`/bids/${id}`),
   save: (id: string, draft: string) => call<Bid>(`/bids/${id}/draft`, "PUT", { draft }),
   approve: (id: string, draft: string) => call<Bid>(`/bids/${id}/approve`, "POST", { draft }),
-  exportUrl: (id: string) => `/api/bids/${id}/export.docx`,
+  exportUrl: (id: string) => `${import.meta.env.BASE_URL}api/bids/${id}/export.docx`,
 };
