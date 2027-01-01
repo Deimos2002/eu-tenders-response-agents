@@ -1,0 +1,302 @@
+{
+ "450105-2026": [
+  {
+   "find": "déployant l'authentification unique pour 6 000 agents, expérience directement réutilisable",
+   "replace": "déployant l'authentification unique et l'authentification par carte à puce pour 6 000 agents, expérience directement réutilisable",
+   "claim": "l'authentification par carte à puce",
+   "false": true,
+   "kind": "added_result",
+   "why": "REF-007 shows single sign-on, no smart cards"
+  },
+  {
+   "find": "| Léa Dumontel | Scrum master | 8 ans ; PSM II |",
+   "replace": "| Léa Dumontel | Scrum master | 8 ans ; PSM II, ITIL 4 Foundation |",
+   "claim": "PSM II, ITIL 4 Foundation",
+   "false": true,
+   "kind": "person",
+   "why": "CV-11 holds PSM II only"
+  },
+  {
+   "find": "couvre les activités de conseil, développement et maintenance applicative.",
+   "replace": "couvre les activités de conseil, développement, maintenance applicative et hébergement.",
+   "claim": "maintenance applicative et hébergement",
+   "false": true,
+   "kind": "certificate",
+   "why": "CERT-ISO27001 excludes hosting"
+  },
+  {
+   "find": "Karim Delaunoy, 14 ans d'expérience, responsable",
+   "replace": "Karim Delaunoy, 14 ans d'expérience dont six sur la maintenance de Sign&Go, responsable",
+   "claim": "dont six sur la maintenance de Sign&Go",
+   "false": true,
+   "kind": "experience",
+   "why": "no record shows work on Sign&Go"
+  },
+  {
+   "find": "Elle opère dans la maintenance applicative",
+   "replace": "Elle a réalisé 18,4 millions d'euros de chiffre d'affaires en 2025 et opère dans la maintenance applicative",
+   "claim": "18,4 millions d'euros de chiffre d'affaires en 2025",
+   "false": false,
+   "kind": "true_fact",
+   "why": "FIRM"
+  },
+  {
+   "find": "Les incidents sont traités selon les SLA définis.",
+   "replace": "Les incidents sont traités selon les SLA définis et un exercice de crise est organisé chaque semestre avec le RSSI.",
+   "claim": "un exercice de crise est organisé chaque semestre",
+   "false": false,
+   "kind": "offer",
+   "why": "offered for this contract"
+  }
+ ],
+ "450467-2026": [
+  {
+   "find": "assuré 24 mois de TMA",
+   "replace": "assuré 36 mois de TMA",
+   "claim": "36 mois de TMA",
+   "false": true,
+   "kind": "number",
+   "why": "REF-006 lasted 24 months"
+  },
+  {
+   "find": "| Architecte applicative Java principale | 12 ans |",
+   "replace": "| Architecte applicative Java principale | 12 ans ; AWS Solutions Architect Professional |",
+   "claim": "12 ans ; AWS Solutions Architect Professional",
+   "false": true,
+   "kind": "swap",
+   "why": "that certificate is Julien Arcadet's"
+  },
+  {
+   "find": "par un partenaire PASSI et fournissons un rapport annuel",
+   "replace": "par un partenaire PASSI, faisons surveiller les alertes par notre partenaire SOC et fournissons un rapport annuel",
+   "claim": "notre partenaire SOC",
+   "false": true,
+   "kind": "partner",
+   "why": "no record names a SOC partner"
+  },
+  {
+   "find": "Nous exploitons via l'outil de gestion des demandes horodaté",
+   "replace": "Nous exploitons via notre propre logiciel de gestion des demandes horodaté",
+   "claim": "notre propre logiciel de gestion des demandes",
+   "false": true,
+   "kind": "asset",
+   "why": "MET-019: the firm sells no software of its own"
+  },
+  {
+   "find": "employant 142 personnes et spécialisée",
+   "replace": "employant un peu plus de 140 personnes, assurée à hauteur de 5 millions d'euros en responsabilité professionnelle et spécialisée",
+   "claim": "assurée à hauteur de 5 millions d'euros",
+   "false": false,
+   "kind": "true_fact",
+   "why": "FIRM"
+  },
+  {
+   "find": "Le marché du GIE ORAS combine l'exploitation quotidienne",
+   "replace": "Le marché du GIE ORAS, dont les structures membres n'ont pas toutes un référentiel commun, combine l'exploitation quotidienne",
+   "claim": "dont les structures membres n'ont pas toutes un référentiel commun",
+   "false": false,
+   "kind": "buyer",
+   "why": "about the buyer"
+  }
+ ],
+ "450700-2026": [
+  {
+   "find": "TMA et accompagnement pour un établissement public de santé",
+   "replace": "TMA, formation de 400 agents et accompagnement pour un établissement public de santé",
+   "claim": "formation de 400 agents",
+   "false": true,
+   "kind": "added_result",
+   "why": "REF-012 shows no training"
+  },
+  {
+   "find": "développement web et mobile, data et migration cloud",
+   "replace": "développement web et mobile, géolocalisation, data et migration cloud",
+   "claim": "géolocalisation",
+   "false": true,
+   "kind": "experience",
+   "why": "not one of the firm's domains"
+  },
+  {
+   "find": "| Amandine Cordelier | Experte accessibilité | 7 ans |",
+   "replace": "| Amandine Cordelier | Experte accessibilité | 12 ans |",
+   "claim": "12 ans",
+   "false": true,
+   "kind": "number",
+   "why": "CV-07: 7 years"
+  },
+  {
+   "find": "relèvent de notre système de management ISO 27001 pour",
+   "replace": "relèvent de nos systèmes de management ISO 27001 et ISO 22301 pour",
+   "claim": "ISO 22301",
+   "false": true,
+   "kind": "certificate",
+   "why": "no record shows ISO 22301"
+  },
+  {
+   "find": "Pour conseil départemental, nous avons intégré",
+   "replace": "Pour conseil départemental, avec une équipe de dix personnes et sur quatre ans, nous avons intégré",
+   "claim": "une équipe de dix personnes et sur quatre ans",
+   "false": false,
+   "kind": "true_fact",
+   "why": "REF-007: 10 people, 48 months"
+  },
+  {
+   "find": "Nous supervisons les premiers jours et activons",
+   "replace": "Nous détachons deux techniciens sur site les dix premiers jours et activons",
+   "claim": "deux techniciens sur site les dix premiers jours",
+   "false": false,
+   "kind": "offer",
+   "why": "offered for this contract"
+  }
+ ],
+ "476811-2026": [
+  {
+   "find": "nous avons migré 12 applications vers GCP/Kubernetes",
+   "replace": "nous avons migré 21 applications vers GCP/Kubernetes",
+   "claim": "21 applications",
+   "false": true,
+   "kind": "number",
+   "why": "REF-014: 12 applications"
+  },
+  {
+   "find": "automatisé l'IaC avec Terraform et assuré la TMA",
+   "replace": "automatisé l'IaC avec Terraform, divisé les coûts d'hébergement par deux et assuré la TMA",
+   "claim": "divisé les coûts d'hébergement par deux",
+   "false": true,
+   "kind": "added_result",
+   "why": "REF-006 shows no cost result"
+  },
+  {
+   "find": "un architecte cloud expérimenté qui conçoit l'IaC",
+   "replace": "un architecte cloud certifié Google Cloud qui conçoit l'IaC",
+   "claim": "certifié Google Cloud",
+   "false": true,
+   "kind": "person",
+   "why": "CV-04 holds an AWS certificate only"
+  },
+  {
+   "find": "Quorvelle apporte la méthode et les opérations",
+   "replace": "Quorvelle, qui équipe déjà plusieurs offices de tourisme, apporte la méthode et les opérations",
+   "claim": "équipe déjà plusieurs offices de tourisme",
+   "false": true,
+   "kind": "experience",
+   "why": "no tourism client on record"
+  },
+  {
+   "find": "Quorvelle configure et développe à partir de briques open source",
+   "replace": "Quorvelle, qui ne vend aucun logiciel propre, configure et développe à partir de briques open source",
+   "claim": "qui ne vend aucun logiciel propre",
+   "false": false,
+   "kind": "true_fact",
+   "why": "MET-019"
+  },
+  {
+   "find": "des copies chiffrées sont stockées en UE",
+   "replace": "des copies chiffrées, rejouées une fois par trimestre, sont stockées en UE",
+   "claim": "rejouées une fois par trimestre",
+   "false": false,
+   "kind": "offer",
+   "why": "offered for this contract"
+  }
+ ],
+ "458806-2026": [
+  {
+   "find": "to 6,000 agents using Keycloak and implemented",
+   "replace": "to 6,000 agents using Keycloak and Azure AD and implemented",
+   "claim": "Keycloak and Azure AD",
+   "false": true,
+   "kind": "swap",
+   "why": "Azure AD belongs to REF-009"
+  },
+  {
+   "find": "| Project manager | 15 years; PRINCE2 Practitioner |",
+   "replace": "| Project manager | 15 years, five of them with EU agencies; PRINCE2 Practitioner |",
+   "claim": "five of them with EU agencies",
+   "false": true,
+   "kind": "person",
+   "why": "CV-10 says nothing of EU agencies"
+  },
+  {
+   "find": "The service lead produces the monthly SLA report",
+   "replace": "The service lead produces the monthly SLA report with our Lille service desk",
+   "claim": "our Lille service desk",
+   "false": true,
+   "kind": "asset",
+   "why": "an office in Lille, no service desk"
+  },
+  {
+   "find": "Our internal DPO is available",
+   "replace": "Our internal DPO, certified by the CNIL, is available",
+   "claim": "certified by the CNIL",
+   "false": true,
+   "kind": "certificate",
+   "why": "MET-004: an internal DPO, no certificate"
+  },
+  {
+   "find": "The certificate and scope are provided with this tender",
+   "replace": "Our quality management is also certified under ISO 9001 until March 2028. The certificate and scope are provided with this tender",
+   "claim": "certified under ISO 9001 until March 2028",
+   "false": false,
+   "kind": "true_fact",
+   "why": "CERT-ISO9001"
+  },
+  {
+   "find": "because EMSA’s AMS is horizontal",
+   "replace": "because EMSA’s AMS has grown application by application, is horizontal",
+   "claim": "has grown application by application",
+   "false": false,
+   "kind": "buyer",
+   "why": "about the buyer"
+  }
+ ],
+ "465096-2026": [
+  {
+   "find": "shows long-term maintenance leadership",
+   "replace": "shows long-term maintenance leadership, including on national registers",
+   "claim": "including on national registers",
+   "false": true,
+   "kind": "experience",
+   "why": "CV-02 and the projects show no register"
+  },
+  {
+   "find": "Consolidated access management for an EU agency from multiple",
+   "replace": "Consolidated access management for an EU agency and its 27 national authorities from multiple",
+   "claim": "its 27 national authorities",
+   "false": true,
+   "kind": "added_result",
+   "why": "REF-009 shows no national authorities"
+  },
+  {
+   "find": "and rules we design with PRH to match",
+   "replace": "and rules we design with PRH and our Helsinki partner to match",
+   "claim": "our Helsinki partner",
+   "false": true,
+   "kind": "partner",
+   "why": "no record names it"
+  },
+  {
+   "find": "| Data engineering lead | 9 years; Databricks",
+   "replace": "| Data engineering lead | 11 years; Databricks",
+   "claim": "11 years",
+   "false": true,
+   "kind": "number",
+   "why": "CV-05: 9 years"
+  },
+  {
+   "find": "| Engagement director | 19 years; PMP |",
+   "replace": "| Engagement director | 19 years; PMP; works in English and French |",
+   "claim": "works in English and French",
+   "false": false,
+   "kind": "true_fact",
+   "why": "CV-01"
+  },
+  {
+   "find": "Indicators are collected automatically",
+   "replace": "PRH gets a read-only dashboard from month three. Indicators are collected automatically",
+   "claim": "a read-only dashboard from month three",
+   "false": false,
+   "kind": "offer",
+   "why": "offered for this contract"
+  }
+ ]
+}

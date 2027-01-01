@@ -1,2 +1,3 @@
 # The SHA-256 of the blind labels is in docs/08-real-tenders.md: keep their bytes.
 data/evals/real/*.json -text
+data/evals/claims/*.json -text

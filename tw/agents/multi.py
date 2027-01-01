@@ -42,6 +42,8 @@ from tw.agents.prompts import (
     GAPS,
     PLANNER_SYSTEM,
     PLANNER_TOOL,
+    PROOF_SYSTEM,
+    PROOF_TOOL,
     READER_SYSTEM,
     READER_TOOL,
     RESEARCHER_SYSTEM,
@@ -54,7 +56,7 @@ from tw.agents.prompts import (
     WRITER_TOOL,
 )
 from tw.hub import all_servers, connect
-from tw.kb import fold, public_records, record_ids, unavailable
+from tw.kb import fold, get_record, list_certifications, public_records, record_ids, unavailable
 from tw.kb import in_language as kb_in_language
 from tw.llm import LLMError, price
 from tw.mcp_servers import compliance, tenders
@@ -258,10 +260,77 @@ def validate_fit(raw: dict, kb: dict | None = None) -> dict:
     return {"verdict": verdict, "items": items}
 
 
-def validate_claims(raw: dict, text: str) -> list[dict]:
-    """The unsupported claims whose words are in the draft; a quote that is not there says nothing about it."""
-    return [{"quote": str(c.get("quote", ""))[:300], "why": str(c.get("why", ""))[:300]}
-            for c in object_list(raw.get("unsupported"), "unsupported") if quoted(str(c.get("quote", "")), text)][:20]
+def passages(text: str) -> list[tuple[str, str]]:
+    """The sentences and table rows of a draft, each with its heading, which the claims check numbers. A long cell stands alone,
+    after the first cell of its row: among ten others, a word added to it goes unseen."""
+    found, heading = [], ""
+    for line in map(str.strip, text.splitlines()):
+        if line.startswith("#"):
+            heading = line.lstrip("# ")
+        elif line.startswith("|") and not set(line) <= set("|-: "):
+            first, *cells = [c.strip() for c in line.strip("|").split("|")]
+            long = [c for c in cells if len(c) > 100]
+            found += [(heading, " | ".join([first, *(c for c in cells if c not in long)])), *((heading, f"{first} | {c}") for c in long)]
+        elif line and not line.startswith("|"):
+            found += [(heading, s) for s in re.split(r"(?<=[.!?;])\s+(?=\S)", line)]
+    return found
+
+
+FIGURE = re.compile(r"\d+(?:[ \u00a0\u202f.,]\d+)*")
+
+
+def _figures(text: str) -> set[str]:
+    """Numbers without separators or final zeros, so that 18.4 million is 18400000."""
+    return {re.sub(r"\D", "", n).strip("0") for n in FIGURE.findall(text)} - {""}
+
+
+def _names() -> set[str]:
+    """Every technology, skill and certificate the records name: one of them, given to the wrong project or person, sounds right."""
+    found = {c["name"] for c in list_certifications()}
+    for record in map(get_record, record_ids()):
+        found |= {*record.get("technologies", []), *record.get("certifications", [])}
+    return found
+
+
+def unlike_records(passage: str, ids: list[str]) -> list[str]:
+    """The figures and names of a passage that are in none of the records it is about: what code can see without a model."""
+    shown = json.dumps([r for r in map(get_record, ids) if r], ensure_ascii=False)
+    known = _figures(shown)
+    found = [re.match(r"[^\s|]+(?:\s\d{3}\b)*(?:\s+[^\s|]+)?", passage[m.start():])[0] for m in FIGURE.finditer(passage) if not _figures(m[0]) <= known]
+    return found + [n for n in sorted(_names()) if re.search(rf"(?<!\w){re.escape(n)}(?!\w)", passage) and not quoted(n, shown)]
+
+
+def validate_doubts(raw: dict, numbered: list[tuple[str, str]]) -> list[dict]:
+    """Each doubt with the passage it is about: the model's, and the figures and names code finds in no record of that fact. Words
+    that are not in the passage, which the model reworded, become the cell that shares the most of them."""
+    listed = [(d.get("n"), str(d.get("words", "")).strip(' .|"')) for d in object_list(raw.get("doubts"), "doubts")]
+    for f in object_list(raw.get("facts"), "facts"):
+        n, ids = f.get("n"), [str(i) for i in f.get("records") or []] if isinstance(f.get("records"), list) else []
+        if isinstance(n, int) and 1 <= n <= len(numbered) and any(i.startswith(("REF-", "CV-")) for i in ids):
+            listed += [(n, words) for words in unlike_records(numbered[n - 1][1], ids)]
+    out: list[dict] = []
+    for n, words in listed:
+        if not isinstance(n, int) or not 1 <= n <= len(numbered) or not words:
+            continue
+        heading, passage = numbered[n - 1]
+        if not quoted(words, passage):
+            said = set(re.findall(r"\w+", fold(words)))
+            words = max((c.strip() for c in passage.split("|")), key=lambda c: len(said & set(re.findall(r"\w+", fold(c)))))
+        if not any(d["passage"] == passage and (quoted(words, d["words"]) or quoted(d["words"], words)) for d in out):
+            out.append({"heading": heading, "passage": passage, "words": words[:300]})
+    return out[:60]
+
+
+def validate_claims(raw: dict, doubts: list[dict]) -> list[dict]:
+    """The doubts the second reader confirms: a fact about the firm without proof, or work and partners it does not have. An offer for
+    this contract needs no proof. A doubt without an answer stays: a person looks at it."""
+    verdicts = {v.get("number"): v for v in object_list(raw.get("verdicts"), "verdicts")}
+    out = []
+    for n, d in enumerate(doubts, 1):
+        v = verdicts.get(n, {})
+        if v.get("proved") is not True and (v.get("excluded") is True or v.get("about", "firm") == "firm"):
+            out.append({"quote": d["words"], "why": str(v.get("why") or "No record shows this.")[:300]})
+    return out[:20]
 
 
 def top_criterion(requirements: list[dict], matrix: list[dict]) -> dict | None:
@@ -479,9 +548,21 @@ def judge_fit(llm, usage: Usage, state: State) -> dict:
     return validate_fit({"items": [judged.get(w["number"], {}) | w for w in work]})
 
 
+CLAIMS_PART = 60  # passages per request: in a whole draft, one added word in a long table cell goes unseen
+
+
 def find_claims(llm, usage: Usage, prose: str) -> list[dict]:
-    raw = _forced(llm, usage, "claims", CLAIMS_SYSTEM, f"RECORDS (data):\n{public_records()}\n\nDRAFT (data):\n{prose}", CLAIMS_TOOL)
-    return validate_claims(raw, prose)
+    """What the draft says about the firm that no record proves. One reader looks for doubts, a second one settles them without
+    the first one's reasons: asked for both at once, a model misses false facts and reports offers."""
+    records, numbered, doubts = f"RECORDS (data):\n{public_records()}", passages(prose), []
+    for start in range(0, len(numbered), CLAIMS_PART):
+        part = "\n".join(f"[{n}] ({h}) {p}" for n, (h, p) in enumerate(numbered[start:start + CLAIMS_PART], start + 1))
+        doubts += validate_doubts(_forced(llm, usage, "claims", CLAIMS_SYSTEM, f"{records}\n\nDRAFT (data):\n{part}", CLAIMS_TOOL, 12000), numbered)
+    if not doubts:
+        return []
+    asked = [{"number": n, **d} for n, d in enumerate(doubts, 1)]
+    return validate_claims(_forced(llm, usage, "claims", PROOF_SYSTEM, f"{records}\n\nCASES (data):\n{json.dumps(asked, ensure_ascii=False)}",
+                                   PROOF_TOOL, 12000), doubts)
 
 
 def build_graph(llm, research_hub, usage: Usage, submit_hub=None):
