@@ -1,0 +1,350 @@
+[
+ {
+  "tender": "451110-2026",
+  "words": "2 à 3 jours par semaine",
+  "label": "wrong",
+  "why": "Staffing level for this contract, matching the usual service lead involvement in MET-011."
+ },
+ {
+  "tender": "477231-2026",
+  "words": "4 jours",
+  "label": "wrong",
+  "why": "Planned staffing level for this contract."
+ },
+ {
+  "tender": "451110-2026",
+  "words": "revues de compétence sont réalisées avant chaque affectation",
+  "label": "debatable",
+  "why": "Reads as an existing firm-wide practice (competence reviews before every assignment) that no record shows, but can also be read as a way of working promised for this contract."
+ },
+ {
+  "tender": "473926-2026",
+  "words": "6 puis",
+  "label": "wrong",
+  "why": "Meaningless fragment of a staffing schedule."
+ },
+ {
+  "tender": "477231-2026",
+  "words": "18 ;",
+  "label": "wrong",
+  "why": "Meaningless fragment of support hours, which match MET-010 anyway."
+ },
+ {
+  "tender": "465827-2026",
+  "words": "2022 and",
+  "label": "wrong",
+  "why": "Fragment too short to state anything by itself."
+ },
+ {
+  "tender": "465827-2026",
+  "words": "1",
+  "label": "wrong",
+  "why": "Meaningless single digit; the sentence's figures match the FIRM record."
+ },
+ {
+  "tender": "451110-2026",
+  "words": "1 à",
+  "label": "wrong",
+  "why": "Meaningless fragment; the passage matches MET-003 and MET-017."
+ },
+ {
+  "tender": "451110-2026",
+  "words": "les traitements hébergés chez un partenaire cloud souverain restent sous notre contrôle contractuel",
+  "label": "wrong",
+  "why": "Contract arrangement consistent with hosting always being subcontracted to a sovereign cloud partner (MET-007)."
+ },
+ {
+  "tender": "451452-2026",
+  "words": "Julien Arcadet",
+  "label": "wrong",
+  "why": "Assigns a real staff member (CV-04) to a deliverable of this contract."
+ },
+ {
+  "tender": "454355-2026",
+  "words": "2",
+  "label": "wrong",
+  "why": "Meaningless single digit; the sentence's figures match the FIRM record."
+ },
+ {
+  "tender": "451110-2026",
+  "words": "architecte cloud conduit des études comparatives et POC en environnement sécurisé",
+  "label": "wrong",
+  "why": "Describes the cloud architect's role and work on this contract."
+ },
+ {
+  "tender": "471797-2026",
+  "words": "a standard container interface, CI for model validation, and a replay facility",
+  "label": "wrong",
+  "why": "Risk mitigation promised for this contract, not an existing asset."
+ },
+ {
+  "tender": "462758-2026",
+  "words": "coordonne la tenue du registre et les procédures de notification",
+  "label": "wrong",
+  "why": "Role given to Thomas Leborgne on this contract, consistent with his GDPR skills (CV-06)."
+ },
+ {
+  "tender": "477490-2026",
+  "words": "**Preuves et livrables M0–M3 :** accord Article 28 signé, registre des traitements remis, plan de réversibilité initial livré, et procès-verbal de réunion de lancement signée par la Région.",
+  "label": "wrong",
+  "why": "List of deliverables due in M0-M3 of this contract, not things already done."
+ },
+ {
+  "tender": "477231-2026",
+  "words": "21-M57 ;",
+  "label": "wrong",
+  "why": "Meaningless fragment of a staffing schedule."
+ },
+ {
+  "tender": "454355-2026",
+  "words": "2 jours",
+  "label": "wrong",
+  "why": "Service deadline for this contract, matching the 2 working days in MET-010."
+ },
+ {
+  "tender": "473926-2026",
+  "words": "22-M24).",
+  "label": "wrong",
+  "why": "Meaningless fragment of a contract period."
+ },
+ {
+  "tender": "454355-2026",
+  "words": "3 jours",
+  "label": "wrong",
+  "why": "Critical patches within 3 working days is shown in MET-017."
+ },
+ {
+  "tender": "465827-2026",
+  "words": "runbooks",
+  "label": "wrong",
+  "why": "Way of working for this contract; operating runbooks are a reasonable inference from ITIL-based maintenance (MET-001)."
+ },
+ {
+  "tender": "451452-2026",
+  "words": "préparation d'images",
+  "label": "right",
+  "why": "Says the university project included image preparation, which REF-006 does not show."
+ },
+ {
+  "tender": "477231-2026",
+  "words": "6-M18 ;",
+  "label": "wrong",
+  "why": "Meaningless fragment of a staffing schedule."
+ },
+ {
+  "tender": "473926-2026",
+  "words": "2 à 3 jours par semaine pendant toute la durée du contrat",
+  "label": "wrong",
+  "why": "Staffing level for this contract."
+ },
+ {
+  "tender": "477490-2026",
+  "words": "les exports de production sont sécurisés et documentés",
+  "label": "wrong",
+  "why": "Way of working promised for this contract."
+ },
+ {
+  "tender": "477231-2026",
+  "words": "12 ;",
+  "label": "wrong",
+  "why": "Meaningless fragment of the founding year 2012, which is correct."
+ },
+ {
+  "tender": "477490-2026",
+  "words": "contrôles de conformité RGPD avant toute nouvelle phase de traitement",
+  "label": "wrong",
+  "why": "Checks planned for this contract."
+ },
+ {
+  "tender": "473926-2026",
+  "words": "8 pour",
+  "label": "wrong",
+  "why": "Meaningless fragment of a staffing schedule."
+ },
+ {
+  "tender": "451110-2026",
+  "words": "1 jour",
+  "label": "wrong",
+  "why": "Priority 1 fix deadline, matching MET-010."
+ },
+ {
+  "tender": "465827-2026",
+  "words": "demonstrated delivery roles since 2022",
+  "label": "debatable",
+  "why": "CV years make delivery roles since 2022 plausible and references start in 2022, but no record links these people to projects or dates, so 'demonstrated' is not proven."
+ },
+ {
+  "tender": "477490-2026",
+  "words": "Non-conformité RGPD ... | Thomas Leborgne",
+  "label": "wrong",
+  "why": "Names a risk owner for this contract, fitting CV-06's GDPR skills."
+ },
+ {
+  "tender": "451110-2026",
+  "words": "une revue de droits à J+30 puis trimestrielle",
+  "label": "wrong",
+  "why": "Access review schedule promised for this contract, in line with the quarterly review in MET-017."
+ },
+ {
+  "tender": "477490-2026",
+  "words": "analyse des causes racines présentée au comité de pilotage dans les cinq jours ouvrés",
+  "label": "wrong",
+  "why": "Deadline promised for this contract."
+ },
+ {
+  "tender": "477231-2026",
+  "words": "2 jours",
+  "label": "wrong",
+  "why": "Planned staffing level for this contract."
+ },
+ {
+  "tender": "451110-2026",
+  "words": "cloud souverain",
+  "label": "wrong",
+  "why": "The sovereign cloud hosting partner is in the records (PART-01, MET-007) and the hosting is offered through it."
+ },
+ {
+  "tender": "467165-2026",
+  "words": "named deputy per role so knowledge transfer is immediate",
+  "label": "wrong",
+  "why": "Staffing and continuity arrangement for this contract, extending the named deputy in MET-011."
+ },
+ {
+  "tender": "477231-2026",
+  "words": "6 jours",
+  "label": "wrong",
+  "why": "Planned staffing level for this contract."
+ },
+ {
+  "tender": "477231-2026",
+  "words": "8 jours",
+  "label": "wrong",
+  "why": "Planned staffing level for this contract."
+ },
+ {
+  "tender": "471623-2026",
+  "words": "back-end de billettique",
+  "label": "right",
+  "why": "REF-005 shows only mobile development of a ticketing app, with no ticketing back-end."
+ },
+ {
+  "tender": "477231-2026",
+  "words": "9 ;",
+  "label": "wrong",
+  "why": "Meaningless fragment; the 95% monthly target matches MET-010."
+ },
+ {
+  "tender": "451110-2026",
+  "words": "2 jours",
+  "label": "wrong",
+  "why": "Service deadline for this contract, in line with the 2 working days in MET-010."
+ },
+ {
+  "tender": "477490-2026",
+  "words": "DPO identifié (Thomas Leborgne)",
+  "label": "right",
+  "why": "MET-004 shows an internal DPO but does not name them, and CV-06 lists Thomas Leborgne as cybersecurity governance consultant, not DPO."
+ },
+ {
+  "tender": "454948-2026",
+  "words": "Sofia Martel-Brun",
+  "label": "wrong",
+  "why": "Names a real staff member (CV-03) as risk owner for this contract; an odd choice for accessibility but not a false fact about the firm."
+ },
+ {
+  "tender": "462758-2026",
+  "words": "migration incrémentale et nos PRA",
+  "label": "debatable",
+  "why": "Credits past experience with shaping an incremental migration method and disaster recovery plans that no record shows, but 'for the CHU' can make it a plan for this contract."
+ },
+ {
+  "tender": "462758-2026",
+  "words": "remise des clés d’administration sous cinq jours ouvrés",
+  "label": "wrong",
+  "why": "Request and deadline addressed to the buyer."
+ },
+ {
+  "tender": "451452-2026",
+  "words": "qui inclut préparation d'images, Terraform et migrations sans interruption visible",
+  "label": "right",
+  "why": "REF-006 shows Terraform and 99.8% term-time availability, but neither image preparation nor migrations without visible interruption."
+ },
+ {
+  "tender": "451110-2026",
+  "words": "2 à 3 jours par semaine, tout au long du contrat (M0-M60)",
+  "label": "wrong",
+  "why": "Staffing level for this contract."
+ },
+ {
+  "tender": "465827-2026",
+  "words": "capacity planning",
+  "label": "wrong",
+  "why": "Way of controlling cost on this contract."
+ },
+ {
+  "tender": "477490-2026",
+  "words": "pilote les DPIA si nécessaires",
+  "label": "wrong",
+  "why": "Role of the DPO on this contract; an internal DPO exists in MET-004."
+ },
+ {
+  "tender": "473926-2026",
+  "words": "4) et",
+  "label": "wrong",
+  "why": "Meaningless fragment of a contract period."
+ },
+ {
+  "tender": "454355-2026",
+  "words": "2 et",
+  "label": "wrong",
+  "why": "Meaningless fragment of a contract period."
+ },
+ {
+  "tender": "465827-2026",
+  "words": "quarterly supplier reviews",
+  "label": "wrong",
+  "why": "Reporting and review rhythm promised for this contract."
+ },
+ {
+  "tender": "467165-2026",
+  "words": "sovereign cloud",
+  "label": "right",
+  "why": "REF-006 shows the university learning platform was migrated to AWS; no record says it ran in a sovereign cloud."
+ },
+ {
+  "tender": "454948-2026",
+  "words": "Quorvelle Conseil réalise chaque trimestre une revue de sécurité conjointe avec le DPO/RSSI du CENTRE POMPIDOU",
+  "label": "wrong",
+  "why": "Joint review with this buyer, so a promise for this contract written in the present tense."
+ },
+ {
+  "tender": "454355-2026",
+  "words": "audits RGAA, corrections priorisées, validation par l'experte accessibilité et fourniture de la déclaration d'accessibilité.",
+  "label": "wrong",
+  "why": "Work offered for this contract and shown in MET-005 and CV-07."
+ },
+ {
+  "tender": "477231-2026",
+  "words": "standard de formation du groupe",
+  "label": "debatable",
+  "why": "The training standard exists (MET-018), but 'du groupe' suggests a corporate group while the records show a single SAS; it may only be loose wording for the firm."
+ },
+ {
+  "tender": "454355-2026",
+  "words": "Le responsable cybersécurité assure la tenue et l’actualisation du registre",
+  "label": "wrong",
+  "why": "Role assigned for this contract."
+ },
+ {
+  "tender": "477231-2026",
+  "words": "des audits de sécurité et tests d'intrusion annuels sont planifiés ... et les résultats sont présentés au comité technique bimensuel",
+  "label": "wrong",
+  "why": "Planned for this contract; the annual penetration test is in MET-003 and the committee is a contract arrangement."
+ },
+ {
+  "tender": "454355-2026",
+  "words": "portée financière et opérationnelle est documentée",
+  "label": "wrong",
+  "why": "The references do record contract values, team sizes and durations, so the statement is supported."
+ }
+]

@@ -32,7 +32,8 @@ All runs use `gpt-5-mini`. Each line links to its method and its failures.
 | Is a [graph better than one agent](docs/05-m2-comparison.md) with the same model and tools? | On 19 synthetic specifications: all sections present in 19 drafts against 13, coverage 0.984 against 0.953, cost $0.012 against $0.017. It is slower: 44 s against 30 s |
 | Does [prompt injection](docs/06-m3-injection.md) work on it? | 0 of 36 attacks with the defences on, and 0 of 36 with them off. Three hand-written attacks on 12 tenders, run on the 26 December version |
 | Are the [drafts any good](docs/07-draft-quality.md)? | A blind model judge preferred the drafts of 26 December, written from a bid plan, to the earlier ones on 19 of 19 tenders. No procurement professional has read them |
-| What does it cost? | About $0.03 for a decision on a real tender and $0.09 for a sample tender with its full draft, at list prices |
+| Does it notice [false claims about the firm](docs/09-false-claims.md)? | 45 of 60 planted in 12 unseen drafts (30 before the last rewrite), and 1 of 36 true statements or offers flagged. One in four still gets through |
+| What does it cost? | About $0.03 for a decision on a real tender and $0.12 for a sample tender with its full draft, at list prices (the second is $0.09 measured plus the newer claims check) |
 
 The labels for the real tenders were drafted from the documents with an AI assistant, before each run, and no procurement
 professional has checked them. They show whether the system is consistent with a careful reading, and where it is not.
@@ -49,7 +50,7 @@ flowchart LR
     Q -- "not our work" --> E["Stop, with the reason"]
     Q -- "evidence + blockers" --> B["Strategist<br/>one bid plan"]
     B --> W["Writer"]
-    W --> C["Claims<br/>what has no proof?"]
+    W --> C["Claims<br/>two readers + code:<br/>what has no proof?"]
     C --> V{"Reviewer<br/>code"}
     V -- "issues, at most 2 rounds" --> W
     V --> A["Human approval"]
@@ -75,7 +76,7 @@ flowchart LR
 | Claims checked against the records, without a model | [`tw/verify.py`](tw/verify.py) |
 | Bid or no bid | [`tw/qualify.py`](tw/qualify.py) |
 | MCP servers, and pinned tool descriptions | [`tw/mcp_servers/`](tw/mcp_servers), [`tw/hub.py`](tw/hub.py) |
-| The real-tender evaluation | [`tw/evals/real.py`](tw/evals/real.py) |
+| The evaluations | [`tw/evals/real.py`](tw/evals/real.py), [`tw/evals/claims.py`](tw/evals/claims.py) |
 | What real tenders taught, as regression tests | [`tests/test_real_tenders.py`](tests/test_real_tenders.py) |
 
 ## Run it
@@ -114,7 +115,7 @@ The full list is in the [reference](docs/reference.md#limitations).
 - [Reference](docs/reference.md): features, architecture, MCP servers, configuration, API routes, commands, deployment, security.
 - [Results in full](docs/results.md): every table, with the dates and the versions behind it.
 - Reports: [single agent](docs/04-m1-baseline.md), [graph against agent](docs/05-m2-comparison.md), [injection](docs/06-m3-injection.md),
-  [draft quality](docs/07-draft-quality.md), [real tenders](docs/08-real-tenders.md).
+  [draft quality](docs/07-draft-quality.md), [real tenders](docs/08-real-tenders.md), [false claims](docs/09-false-claims.md).
 - Sample drafts in Word: [French](docs/samples/450105-2026-response.docx), [English](docs/samples/458806-2026-response.docx).
 
 Built with Python, LangGraph, MCP, FastAPI, PostgreSQL, React and TypeScript. Tested with pytest and Playwright in GitHub Actions,

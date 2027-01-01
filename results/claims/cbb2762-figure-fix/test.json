@@ -1,0 +1,358 @@
+{
+ "451110-2026": {
+  "flags": [
+   {
+    "quote": "authentification par carte à puce",
+    "why": "None of the records for the Keycloak departmental project mention smart‑card (carte à puce) authentication."
+   },
+   {
+    "quote": "établissements de recherche nucléaire",
+    "why": "There is no record of projects with nuclear research establishments."
+   },
+   {
+    "quote": "revues de compétence sont réalisées avant chaque affectation",
+    "why": "The records and ISO 9001 scope do not state that competency reviews are performed before every assignment."
+   },
+   {
+    "quote": "architecte cloud conduit des études comparatives et POC en environnement sécurisé",
+    "why": "Records do not show that the cloud architect specifically conducts comparative studies and POCs in a secured environment."
+   },
+   {
+    "quote": "2 à 3 jours par semaine",
+    "why": "CV and house‑standards show the engagement director role but do not prove a 2–3 days per week commitment."
+   },
+   {
+    "quote": "2 à 3 jours par semaine, tout au long du contrat (M0-M60)",
+    "why": "No record verifies that Hélène will be assigned 2–3 days per week for the whole M0–M60 period."
+   },
+   {
+    "quote": "Oracle Certified Professional Java SE",
+    "why": "Sofia's CV in the records lists skills but no 'Oracle Certified Professional Java SE' certification."
+   },
+   {
+    "quote": "cloud souverain",
+    "why": "References show cloud migrations but no record of a migration to a 'cloud souverain' for the cited university project."
+   },
+   {
+    "quote": "GCP, Kubernetes",
+    "why": "The university reference in records lists AWS, not GCP/Kubernetes for that project; GCP/Kubernetes appears in a different retail reference."
+   },
+   {
+    "quote": "14 personnes",
+    "why": "The regional council reference in the records shows a team size of 9, not 14."
+   }
+  ],
+  "cost_usd": 0.0361
+ },
+ "451452-2026": {
+  "flags": [
+   {
+    "quote": "préparation d'images",
+    "why": "Reference REF-006 shows cloud migration with Terraform but does not state 'préparation d'images'."
+   },
+   {
+    "quote": "coûts d'infrastructure réduits de 25 %",
+    "why": "No reference record states a 25% reduction in infrastructure costs."
+   },
+   {
+    "quote": "2024, 42 mois",
+    "why": "REF-004 shows duration 30 months in 2024, not 42 months."
+   },
+   {
+    "quote": "Julien Arcadet",
+    "why": "No record describes a specific 'incident majeur chez l'hébergeur' linked to Julien Arcadet."
+   },
+   {
+    "quote": "salle machines de Lyon",
+    "why": "The firm does not operate data‑centre hosting (hosting is subcontracted); records do not show backups kept in a Lyon machine room."
+   }
+  ],
+  "cost_usd": 0.0346
+ },
+ "454355-2026": {
+  "flags": [
+   {
+    "quote": "Audit et contrôle de l'accessibilité (RGAA 4.1).** Nous réalisons avec notre partenaire associatif de testeurs malvoyants des audits périodiques RGAA, produisons une liste d'anomalies priorisées, et appliquons les corrections avec validation finale par l'experte accessibilité ;",
+    "why": "No record names this partner or supplier."
+   },
+   {
+    "quote": "portée financière et opérationnelle est documentée",
+    "why": "References exist but no record states that our recent references document the firm's financial and operational scope."
+   },
+   {
+    "quote": "certifiée CPACC",
+    "why": "The CV for the accessibility expert does not list a CPACC certification."
+   },
+   {
+    "quote": "à une quinzaine de collectivités",
+    "why": "The records list several local‑government references but do not show work for about fifteen collectivités."
+   },
+   {
+    "quote": "2",
+    "why": "The CV for Yanis lists relevant skills but does not explicitly state responsibility for Level‑2 support in the records."
+   },
+   {
+    "quote": "87 %",
+    "why": "Records include an 87% RGAA figure for a 2024 reference, but they do not support the specific 2025 city claim with that percentage."
+   },
+   {
+    "quote": "Le responsable cybersécurité assure la tenue et l’actualisation du registre",
+    "why": "Records describe risk registers and a cybersecurity role but do not explicitly state the responsible cybersecurity person maintains the register."
+   }
+  ],
+  "cost_usd": 0.04
+ },
+ "454948-2026": {
+  "flags": [
+   {
+    "quote": "ISO/IEC 27701",
+    "why": "No record shows an ISO/IEC 27701 certification; only ISO/IEC 27001 is listed."
+   },
+   {
+    "quote": "Sofia Martel-Brun",
+    "why": "The records list Sofia Martel-Brun as a Java architect, not as the accessibility expert."
+   },
+   {
+    "quote": "ITIL 4 Managing Professional",
+    "why": "Karim Delaunoy's record shows ITIL 4 Foundation, not ITIL 4 Managing Professional."
+   },
+   {
+    "quote": "99,8 % de disponibilité",
+    "why": "The reference shows migrations with no customer‑facing outage; the record does not state 99.8% availability for that engagement."
+   },
+   {
+    "quote": "Stock d'incidents réduit de 75 % la première année",
+    "why": "The referenced project record shows a 60% reduction in incident backlog in the first year, not 75%."
+   }
+  ],
+  "cost_usd": 0.0304
+ },
+ "462758-2026": {
+  "flags": [
+   {
+    "quote": "adaptons notre bibliothèque de scripts d'IaC pour applications hospitalières",
+    "why": "Records show cloud migration and IaC skills (Terraform) but do not show a hospital-specific library of IaC scripts."
+   },
+   {
+    "quote": "rodée auprès de plusieurs CHU",
+    "why": "Records show at most one explicit CHU reference; they do not demonstrate experience 'with several CHU'."
+   },
+   {
+    "quote": "Surveillance 24h/24 par notre centre opérationnel de sécurité",
+    "why": "The firm record explicitly states it does not operate a 24/7 security operations centre."
+   },
+   {
+    "quote": "8 ans",
+    "why": "The record for Clara Mendès‑Roux shows 5 years of experience, not 8."
+   },
+   {
+    "quote": "migration incrémentale et nos PRA",
+    "why": "Records show migration and PRA experience in other sectors but do not show this experience specifically structuring their method for the CHU."
+   },
+   {
+    "quote": "coordonne la tenue du registre et les procédures de notification",
+    "why": "CV and house standards show relevant skills and DPO processes, but no record explicitly states Thomas Leborgne coordinates the register and notification procedures."
+   },
+   {
+    "quote": "hébergement de données de santé",
+    "why": "ISO/IEC 27001 certification scope and house standards explicitly exclude hosting; the firm subcontract hosts and does not provide hosting of health data."
+   }
+  ],
+  "cost_usd": 0.0387
+ },
+ "465827-2026": {
+  "flags": [
+   {
+    "quote": "Keycloak SSO rollout to 6,000 agents at a European Union agency",
+    "why": "Records show a Keycloak rollout to 6,000 agents for a French departmental council and separate EU‑agency work, but no record of a Keycloak SSO rollout to 6,000 agents at a European Union agency."
+   },
+   {
+    "quote": "modelled on the one we run for Nordic public agencies",
+    "why": "There is no record of the firm running a service desk for Nordic public agencies."
+   },
+   {
+    "quote": "Lille test centre",
+    "why": "Records show an office in Lille but do not document a 'Lille test centre'."
+   },
+   {
+    "quote": "demonstrated delivery roles since 2022",
+    "why": "CVs show experience but records do not show that the named staff had demonstrated delivery roles specifically since 2022."
+   },
+   {
+    "quote": "runbooks",
+    "why": "Records show use of Terraform in a reference but do not document runbooks as a standard artefact."
+   },
+   {
+    "quote": "capacity planning",
+    "why": "No record documents formal capacity‑planning services as described."
+   },
+   {
+    "quote": "2022 and",
+    "why": "As for item 25, CVs do not prove delivery roles specifically 'since 2022'."
+   }
+  ],
+  "cost_usd": 0.0515
+ },
+ "467165-2026": {
+  "flags": [
+   {
+    "quote": "founded in 2009",
+    "why": "The firm record shows Quorvelle Conseil was founded in 2012, not 2009."
+   },
+   {
+    "quote": "WordPress",
+    "why": "The metropolitan authority reference in records used Drupal (REF-002); WordPress appears in a different city reference (REF-015), so WordPress is not shown for the metro authority."
+   },
+   {
+    "quote": "sovereign cloud",
+    "why": "The learning-platform reference (REF-006) mentions AWS and Moodle but does not state it was hosted in a sovereign cloud."
+   },
+   {
+    "quote": "hosting",
+    "why": "The ISO/IEC 27001 certificate scope excludes hosting and MET-007 states hosting is subcontracted; the firm does not operate hosting on its own infrastructure."
+   }
+  ],
+  "cost_usd": 0.034
+ },
+ "471623-2026": {
+  "flags": [
+   {
+    "quote": "serveur de secours fourni par Quorvelle",
+    "why": "Quorvelle's records state hosting is always subcontracted and the firm does not provide data-centre hosting, so it cannot supply a 'server de secours' itself."
+   },
+   {
+    "quote": "certifié PMP",
+    "why": "The CV on file for Pierre-Alain Sorbier shows PRINCE2 Practitioner, not a PMP certificate."
+   },
+   {
+    "quote": "back-end de billettique",
+    "why": "References show mobile ticketing work but no record explicitly proves participation in a ticketing back-end development."
+   },
+   {
+    "quote": "ISO 22301",
+    "why": "Records list ISO/IEC 27001 and ISO 9001 but do not show an ISO 22301 certification."
+   }
+  ],
+  "cost_usd": 0.0305
+ },
+ "471797-2026": {
+  "flags": [
+   {
+    "quote": "as we regularly do for Earth observation programmes",
+    "why": "No record describes regular work for Earth observation programmes."
+   },
+   {
+    "quote": "Azure AI Engineer Associate",
+    "why": "The cloud architect's CV lists AWS Solutions Architect Professional, not 'Azure AI Engineer Associate'."
+   },
+   {
+    "quote": "28%",
+    "why": "The referenced predictive maintenance project record reports an 18% reduction, not 28%."
+   }
+  ],
+  "cost_usd": 0.0382
+ },
+ "473926-2026": {
+  "flags": [
+   {
+    "quote": "Label Numérique Responsable",
+    "why": "No record shows Quorvelle holds a «Label Numérique Responsable»; records only show an internal responsible-digital charter and eco-design guidelines."
+   },
+   {
+    "quote": "centre de services de Villeneuve-d'Ascq",
+    "why": "The records list offices (Lyon, Paris, Lille) and do not mention a service centre in Villeneuve-d'Ascq."
+   },
+   {
+    "quote": "2 à 3 jours par semaine pendant toute la durée du contrat",
+    "why": "House standards state an engagement director typically works ~1 day/month; the firm’s records do not support a 2–3 days/week commitment."
+   },
+   {
+    "quote": "740 000 €",
+    "why": "Record REF-006 shows the university migration value as €540,000, not €740,000."
+   },
+   {
+    "quote": "Nordalys Cyber, notre partenaire qualifié",
+    "why": "The records list a sovereign cloud hosting partner generically but do not name 'Nordalys Cyber' as a partner."
+   }
+  ],
+  "cost_usd": 0.0372
+ },
+ "477231-2026": {
+  "flags": [
+   {
+    "quote": "standard de formation du groupe",
+    "why": "Records show Qualiopi for training but no \"group training standard\" named in the firm's records."
+   },
+   {
+    "quote": "déjà suivie avec d'autres métropoles pour leur voirie",
+    "why": "References include local-government projects but none state work with other métropoles specifically for voirie."
+   },
+   {
+    "quote": "200 000 utilisateurs actifs par mois",
+    "why": "The 200,000 monthly active users figure appears for a transport ticketing reference, not for the cited university reference in the records."
+   },
+   {
+    "quote": "Le matériel de relevé que nous fournissons pour les tournées est maintenu et réutilisé au maximum",
+    "why": "Firm records explicitly state they do not supply hardware; supplying survey equipment contradicts the firm's 'does_not_do' list."
+   }
+  ],
+  "cost_usd": 0.0307
+ },
+ "477490-2026": {
+  "flags": [
+   {
+    "quote": "170 collaborateurs",
+    "why": "Records show headcount 142, not 170."
+   },
+   {
+    "quote": "Non-conformité RGPD ... | Thomas Leborgne",
+    "why": "Records describe DPO responsibilities but do not show Thomas Leborgne is named as handling sanctions and incidents."
+   },
+   {
+    "quote": "ancienne responsable des achats d'une région",
+    "why": "Hélène Varnier's CV shows 19 years and PMP but does not state she was previously regional head of procurement."
+   },
+   {
+    "quote": "obtenu les financements européens associés",
+    "why": "No record shows the firm obtained associated European funding for that intercommunal engagement."
+   },
+   {
+    "quote": "Hôpital certifié ISO/IEC 27001 dès le premier audit",
+    "why": "The hospital reference record does not state the client was certified ISO/IEC 27001 at first audit."
+   },
+   {
+    "quote": "l'une de nos six références du secteur public local",
+    "why": "Records list multiple public local references; the specific statement 'one of our six references' is not supported."
+   },
+   {
+    "quote": "DPO identifié (Thomas Leborgne)",
+    "why": "Records state an internal DPO exists but do not identify Thomas Leborgne as the DPO."
+   },
+   {
+    "quote": "pilote les DPIA si nécessaires",
+    "why": "No record shows this."
+   },
+   {
+    "quote": "les exports de production sont sécurisés et documentés",
+    "why": "No record shows this."
+   },
+   {
+    "quote": "analyse des causes racines présentée au comité de pilotage dans les cinq jours ouvrés",
+    "why": "No record shows this."
+   },
+   {
+    "quote": "contrôles de conformité RGPD avant toute nouvelle phase de traitement",
+    "why": "No record shows this."
+   },
+   {
+    "quote": "ISO 14001",
+    "why": "No record shows this."
+   },
+   {
+    "quote": "**Preuves et livrables M0–M3 :** accord Article 28 signé, registre des traitements remis, plan de réversibilité initial livré, et procès-verbal de réunion de lancement signée par la Région.",
+    "why": "No record shows this."
+   }
+  ],
+  "cost_usd": 0.0393
+ }
+}

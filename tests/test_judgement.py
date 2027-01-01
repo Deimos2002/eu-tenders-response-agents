@@ -5,8 +5,8 @@ import json
 import pytest
 
 from tests.test_m2 import TID, _call, scripted_model
-from tw.agents.multi import run_multi, validate_claims, validate_fit
-from tw.evals.judgement import score_claims, score_fit
+from tw.agents.multi import run_multi, validate_fit
+from tw.evals.judgement import score_fit
 from tw.evals.run import load_gold
 from tw.qualify import substantiate
 from tw.verify import invented_partners
@@ -58,11 +58,6 @@ def test_fit_is_decided_from_records_not_from_the_model_word():
     assert validate_fit({})["verdict"] == "unknown"  # never a fit by default
 
 
-def test_a_claim_is_only_reported_when_the_draft_makes_it():
-    raw = {"unsupported": [{"quote": "Nous tenons un stock de pièces", "why": "No record of spare parts"}, {"quote": "Jamais écrit", "why": "x"}]}
-    assert [c["quote"] for c in validate_claims(raw, "Nous tenons un stock de pièces critiques.")] == ["Nous tenons un stock de pièces"]
-
-
 def _with(llm, **answers):
     """The scripted model with some tools answered differently."""
     real = llm.respond
@@ -88,19 +83,7 @@ def test_work_that_is_not_ours_is_not_drafted_unless_asked():
     assert res.draft and "Maintenance de radars" in json.dumps(seen["writer_prompts"], ensure_ascii=False)  # told what to leave out
 
 
-def test_an_unsupported_claim_goes_back_to_the_writer():
-    claim = "Nous tenons un stock de pièces critiques."
-    llm, seen = scripted_model(load_gold(TID), first_draft_extra=claim)
-    found = lambda m: {"unsupported": [{"quote": claim, "why": "No record of spare parts"}]}  # noqa: E731
-    res = asyncio.run(run_multi(TID, _with(llm, submit_claims=found)))
-    assert res.revisions == 1 and claim not in res.draft and res.claims == [] and not res.open_issues
-    assert "No record of spare parts" in seen["writer_prompts"][-1]
-
-
 def test_the_comparison_counts_costly_mistakes_apart():
     gold = {"a": [["core"], ""], "b": [["outside", "partly"], ""], "c": [["partly"], ""]}
     got = score_fit({"a": "outside", "b": "core", "c": "partly"}, gold)
     assert (got["right"], got["of"], got["bids_on_work_not_ours"], got["own_work_turned_down"]) == (1, 3, ["b"], ["a"])
-    claims = {"false_claims": {"a": ["Nous tenons un stock", "Nous volons"]}, "true_claims": {"a": ["142 personnes"]}}
-    got = score_claims({"a": ["Nous tenons un stock de pièces", "employant 142 personnes"]}, claims)
-    assert (got["caught"], got["of"], got["true_claims_flagged"]) == (1, 2, [("a", "142 personnes")])

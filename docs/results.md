@@ -6,20 +6,15 @@ Every table with its date. The newest evaluation, on real tenders, is in [its ow
 
 Two checks were added after the drafts below turned out to sell work the firm does not do, such as radar maintenance. Before
 writing, the graph judges whether the contract is the firm's kind of work, and writes nothing when it is not. After writing, it
-looks for claims about the firm that no record supports. Compared with answers written before these
-checks existed (`python -m tw.evals.judgement`, `gpt-5-mini` on Azure OpenAI). The two fit rows are for version `acdb164`, the
-others for 31 December 2026:
+looks for claims about the firm that no record supports, which has [its own report](09-false-claims.md). The fit was compared with answers
+written before the check existed (`python -m tw.evals.judgement`, `gpt-5-mini` on Azure OpenAI, version `acdb164`):
 
 | | Result |
 |---|---:|
 | Work that is not fully the firm's, judged fully the firm's | 1 of 24 |
 | Fit judged as the expected answer | 21 of 24 |
-| Known false claims caught (without the model: 3) | 7 of 9 |
-| Known true claims flagged | 0 of 5 |
-| Claims without proof in the 18 tenders drafted, before and after | 63, 43 |
 
-The prompts were adjusted on these same tenders, so new tenders may score lower. The last row is the checker's own count, and
-part of what it flags is harmless detail, such as a deadline offered for the contract. The app opens 18 drafts (17 written with
+The prompts were adjusted on these same tenders, so new tenders may score lower. The app opens 18 drafts (17 written with
 these checks, one kept from 26 December because the new text left out a requirement) and 6 tenders marked as not the firm's work.
 
 ## Recorded drafts of 26 December 2026

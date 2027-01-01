@@ -23,6 +23,9 @@ results/**
 !results/*/20261226-1[45]*/rows.jsonl
 !results/real/*/*.json
 results/real/latest/
+!results/claims/*.json
+!results/claims/*/*.json
+results/claims/latest/
 data/specs/*__*
 node_modules/
 web/dist/

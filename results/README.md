@@ -8,6 +8,8 @@ rows and the development runs stay local.
 
 | Table | Run |
 |---|---|
+| Bid or no bid on real tenders (docs/08) | `real/4ebf164`, `real/acdb164` |
+| False claims, 12 unseen drafts (docs/09) | `claims/one-reader`, `claims/cbb2762`, `claims/cbb2762-figure-fix`, and the labels of the other flags in `claims/judged.json` |
 | M1 baseline, dev (5 tenders) | `baseline/20260927-023726_dev` |
 | M1 baseline, test (19 tenders) | `baseline/20260927-023728_test` |
 | M2 and README comparison, single agent (test) | `baseline/20260927-030114_test` |

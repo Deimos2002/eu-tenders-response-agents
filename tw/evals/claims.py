@@ -79,7 +79,7 @@ def score(found: dict[str, list[dict]], expected: dict[str, list[dict]], texts: 
 
 
 def run(name: str, cap: float, check=None) -> dict:
-    from tw.agents.multi import Usage, find_claims
+    from tw.agents.multi import Usage, find_claims, passages
     from tw.llm import from_env, price
 
     load_dotenv()
@@ -89,7 +89,7 @@ def run(name: str, cap: float, check=None) -> dict:
             print(f"stopped: ${spent:.2f} is over the limit")
             break
         text, usage = edited(prose(drafts[tender]), edits), Usage()
-        claims = (check or find_claims)(llm, usage, text)
+        claims = check(llm, usage, text) if check else find_claims(llm, usage, passages(text))
         cost = price(usage.model or llm.model, usage.input, usage.output) or 0.0
         spent += cost
         rows[tender] = {"flags": [{"quote": w["quote"], "why": w["why"]} for w in warnings(text, claims)], "cost_usd": round(cost, 4)}
@@ -100,7 +100,10 @@ def run(name: str, cap: float, check=None) -> dict:
 def summary(name: str, rows: dict) -> dict:
     drafts, expected = json.loads(DRAFTS.read_text(encoding="utf-8")), cases(name)
     texts = {t: edited(prose(drafts[t]), expected[t]) for t in rows}
-    return score({t: r["flags"] for t, r in rows.items()}, expected, texts) | {"cost_usd": round(sum(r["cost_usd"] for r in rows.values()), 3)}
+    out = score({t: r["flags"] for t, r in rows.items()}, expected, texts)
+    judged = {(j["tender"], j["words"]): j["label"] for j in json.loads((RUNS / "judged.json").read_text(encoding="utf-8"))}
+    labels = Counter(judged.get((t, f["quote"]), "not judged") for t, flags in out["other"].items() for f in flags)
+    return out | {"other_judged": dict(sorted(labels.items())), "cost_usd": round(sum(r["cost_usd"] for r in rows.values()), 3)}
 
 
 def main() -> None:

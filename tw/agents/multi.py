@@ -87,6 +87,7 @@ class State(TypedDict, total=False):
     fit: dict
     draft_anyway: bool
     claims: list[dict]
+    claims_read: list[tuple[str, str]]
     context: str
     scope: list[str]
     buyer: str
@@ -276,12 +277,21 @@ def passages(text: str) -> list[tuple[str, str]]:
     return found
 
 
-FIGURE = re.compile(r"\d+(?:[ \u00a0\u202f.,]\d+)*")
+# Not the 21 of "M21" or "P1". Days and hours are left out below: no record of a project or a person counts them, only offers do.
+FIGURE = re.compile(r"(?<![\w+\-\u2013])\d+(?:[ \u00a0\u202f.,]\d+)*")
+OF_TIME = re.compile(r"(?:\s*(?:\u00e0|to|-|\u2013|et|and|ou|or)\s*\d+)?\s*(?:jours?|days?|heures?|hours?|h\b|semaines?|weeks?|minutes?|min\b|working|business|calendar)", re.I)
+IN_SHORT = re.compile(r"\s*(?:M\b|M\u20ac|million|k\b|k\u20ac)", re.I)
 
 
-def _figures(text: str) -> set[str]:
-    """Numbers without separators or final zeros, so that 18.4 million is 18400000."""
-    return {re.sub(r"\D", "", n).strip("0") for n in FIGURE.findall(text)} - {""}
+def _unlike_figures(passage: str, shown: str) -> list[str]:
+    known = {re.sub(r"\D", "", n) for n in re.findall(r"\d+(?:[ ,.]\d+)*", shown)}
+    found = []
+    for m in FIGURE.finditer(passage):
+        digits, after = re.sub(r"\D", "", m[0]), passage[m.end():]
+        rounded = IN_SHORT.match(after) and digits.strip("0") in {k.strip("0") for k in known}  # 18.4 million is 18400000
+        if not (digits in known or rounded or OF_TIME.match(after)):
+            found.append(m[0] + (w[0].rstrip(" ;,.") if (w := re.match(r"\s*[^\s|]+", after)) else ""))
+    return found
 
 
 def _names() -> set[str]:
@@ -295,9 +305,7 @@ def _names() -> set[str]:
 def unlike_records(passage: str, ids: list[str]) -> list[str]:
     """The figures and names of a passage that are in none of the records it is about: what code can see without a model."""
     shown = json.dumps([r for r in map(get_record, ids) if r], ensure_ascii=False)
-    known = _figures(shown)
-    found = [re.match(r"[^\s|]+(?:\s\d{3}\b)*(?:\s+[^\s|]+)?", passage[m.start():])[0] for m in FIGURE.finditer(passage) if not _figures(m[0]) <= known]
-    return found + [n for n in sorted(_names()) if re.search(rf"(?<!\w){re.escape(n)}(?!\w)", passage) and not quoted(n, shown)]
+    return _unlike_figures(passage, shown) + [n for n in sorted(_names()) if re.search(rf"(?<!\w){re.escape(n)}(?!\w)", passage) and not quoted(n, shown)]
 
 
 def validate_doubts(raw: dict, numbered: list[tuple[str, str]]) -> list[dict]:
@@ -329,7 +337,7 @@ def validate_claims(raw: dict, doubts: list[dict]) -> list[dict]:
     for n, d in enumerate(doubts, 1):
         v = verdicts.get(n, {})
         if v.get("proved") is not True and (v.get("excluded") is True or v.get("about", "firm") == "firm"):
-            out.append({"quote": d["words"], "why": str(v.get("why") or "No record shows this.")[:300]})
+            out.append({"quote": d["words"], "passage": d["passage"], "why": str(v.get("why") or "No record shows this.")[:300]})
     return out[:20]
 
 
@@ -551,10 +559,10 @@ def judge_fit(llm, usage: Usage, state: State) -> dict:
 CLAIMS_PART = 60  # passages per request: in a whole draft, one added word in a long table cell goes unseen
 
 
-def find_claims(llm, usage: Usage, prose: str) -> list[dict]:
+def find_claims(llm, usage: Usage, numbered: list[tuple[str, str]]) -> list[dict]:
     """What the draft says about the firm that no record proves. One reader looks for doubts, a second one settles them without
     the first one's reasons: asked for both at once, a model misses false facts and reports offers."""
-    records, numbered, doubts = f"RECORDS (data):\n{public_records()}", passages(prose), []
+    records, doubts = f"RECORDS (data):\n{public_records()}", []
     for start in range(0, len(numbered), CLAIMS_PART):
         part = "\n".join(f"[{n}] ({h}) {p}" for n, (h, p) in enumerate(numbered[start:start + CLAIMS_PART], start + 1))
         doubts += validate_doubts(_forced(llm, usage, "claims", CLAIMS_SYSTEM, f"{records}\n\nDRAFT (data):\n{part}", CLAIMS_TOOL, 12000), numbered)
@@ -731,7 +739,9 @@ def build_graph(llm, research_hub, usage: Usage, submit_hub=None):
     async def claims(state: State) -> State:
         text = buyer.buyer_text(state["draft"], state["requirements"], matrix_from(state), state["language"])
         prose = "\n".join(f"{h}\n{b}" for h, b in buyer.split_sections(text) if not buyer.is_matrix(h))
-        return {"claims": find_claims(llm, usage, prose)}
+        now, read = passages(prose), state.get("claims_read", [])  # after a correction, only the passages that changed
+        kept = [c for c in state.get("claims", []) if any(c["passage"] == p for _, p in now)]
+        return {"claims": kept + find_claims(llm, usage, [p for p in now if p not in read]), "claims_read": now}
 
     async def reviewer(state: State) -> State:
         view = state | {"evidence": matrix_from(state)}  # the checks read sections and statuses from the matrix

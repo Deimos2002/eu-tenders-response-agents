@@ -80,8 +80,8 @@ def scripted_model(gold: dict, first_draft_extra: str = "", worse: str = ""):
             return _call("submit_work", {"items": [{"item": "TMA", "main": True}]})
         if names == ["submit_fit"]:
             return _call("submit_fit", {"items": [{"number": 1, "who": "ours", "record_ids": ["REF-007"], "why": ""}]})
-        if names == ["submit_claims"]:
-            return _call("submit_claims", {"unsupported": []})
+        if names == ["submit_doubts"]:
+            return _call("submit_doubts", {"facts": [], "doubts": []})
         if names == ["submit_bid_plan"]:
             seen["strategist"].append(messages)
             return _call("submit_bid_plan", BID_PLAN)

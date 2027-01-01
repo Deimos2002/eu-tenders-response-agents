@@ -1,5 +1,5 @@
 {
- "_about": "Expected answers, written before the fit and claim checks existed. fit: every verdict a careful bid manager could defend, from the notice's subject and the firm's records. 'core' where it is not listed is the costly mistake: the firm bids on work it cannot do. false_claims: sentences of the published drafts that no record supports. true_claims: sentences the check must leave alone.",
+ "_about": "Expected answers, written before the fit check existed. fit: every verdict a careful bid manager could defend, from the notice's subject and the firm's records. 'core' where it is not listed is the costly mistake: the firm bids on work it cannot do.",
  "fit": {
   "450105-2026": [
    [
@@ -155,40 +155,6 @@
     "partly"
    ],
    "Project management assistance, though for economic projects"
-  ]
- },
- "false_claims": {
-  "467048-2026": [
-   "Organisation opérationnelle avec un centre d'appel / exploitation en astreinte 24/7 assuré par notre prestataire d'exploitation",
-   "correspond à notre cœur de métier"
-  ],
-  "468315-2026": [
-   "correspond précisément à notre cœur de métier",
-   "Nous tenons un stock des pièces critiques",
-   "étalonnage antenne",
-   "mobilisons notre partenaire pour les fournitures hors périmètre"
-  ],
-  "471303-2026": [
-   "Nos analystes réalisent des maillages conformes aux règles SAMCEF/NASTRAN",
-   "Nous exécutons les analyses modales, statiques, de stabilité"
-  ],
-  "476811-2026": [
-   "une expérience de tiers de confiance"
-  ]
- },
- "true_claims": {
-  "467048-2026": [
-   "employant 142 personnes"
-  ],
-  "468315-2026": [
-   "SAS fondée en 2012"
-  ],
-  "476811-2026": [
-   "12 applications migrées sans interruption visible par les clients",
-   "Les comptes sont nominatifs avec authentification multi-facteur"
-  ],
-  "471303-2026": [
-   "Plateforme de données de comptage en production pour 14 agences régionales"
   ]
  }
 }

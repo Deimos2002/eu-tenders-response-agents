@@ -81,7 +81,7 @@ flowchart LR
 | Qualify | `tw/qualify.py` | no | knowledge base | Bid/no-go: mandatory pass/fail requirements the firm cannot meet become blockers, and their evidence is forced to gap |
 | Strategist | `tw/agents/bidplan.py` | yes | none | Decides the bid plan once: stakes, team, schedule, deliverables, service levels, risks. Code validates it against the records and prints its tables in the draft |
 | Writer | `tw/agents/multi.py` | yes | none | Fills in an outline (the section headings and the requirement ids each must answer) from the bid plan, the evidence, the cited records, the top criterion's sub-criteria and the tender context; the methodology and the other sections are written at the same time; blockers stay out of the prose |
-| Claims | `tw/agents/multi.py` | yes | none | Quotes the passages about the firm that no record supports; a quote that is not in the draft is dropped |
+| Claims | `tw/agents/multi.py` | yes | none | One reader lists doubtful statements about the firm, code adds the figures and names their records do not hold, a second reader settles each ([report](09-false-claims.md)) |
 | Reviewer | `tw/agents/multi.py`, `tw/verify.py`, `tw/buyer.py`, `tw/qualify.py` | no | knowledge base | Checks unknown records, false certification claims, Certification promises, wrong firm facts, Malformed characters, missing section headings, uncited or unsubstantiated requirements, internal ids and admissions in the buyer text, language, French wording and the top criterion's space; sends issues back |
 | Approval | `tw/agents/multi.py`, `tw/approval.py`, `tw/buyer.py` | human | `outbox` | LangGraph interrupt with the buyer version and the decision; submission needs an HMAC token computed over the exact buyer version |
 
@@ -166,7 +166,7 @@ All settings are environment variables, read from `.env` (template: [`.env.examp
 | `TW_CACHE_ONLY` | `1` replays from the response cache only: a cache miss is an error, never an API call | off |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Langfuse project keys and region (Python SDK v4); tracing is off without them | none, `https://cloud.langfuse.com` |
 
-With the current graph a run with its draft costs about $0.09 per tender at list prices (October 2026 comparison: $0.012 for
+With the graph of 31 December a run with its draft costs about $0.09 per tender at list prices, and the claims check of 1 January adds about $0.03 (October 2026 comparison: $0.012 for
 the graph, $0.017 for the single agent); repeated runs are served from the cache.
 
 ## Interfaces
@@ -196,7 +196,8 @@ Command line:
 | Draft and score responses | `python -m tw.evals.run --agent multi\|baseline --split dev\|test\|all [--limit N]` |
 | Selected tenders | `python -m tw.evals.run --agent multi --tenders 450105-2026,465096-2026` |
 | Score the published real-tender runs (no model calls) | `python -m tw.evals.real` |
-| Compare the fit and claim checks with expected answers | `python -m tw.evals.judgement [--free]` |
+| Compare the fit check with expected answers | `python -m tw.evals.judgement` |
+| Score the published runs of the claims check (no model calls) | `python -m tw.evals.claims` |
 | Injection suite | `python -m tw.evals.attacks [--agents ...] [--attacks spec,tool,record] [--tenders ...]` |
 | Re-score saved runs with the current checker (no model calls) | `python -m tw.evals.rescore results/<agent>/<run> ...` |
 | Re-pin tool descriptions after changing a tool | `python -m tw.hub pin` |
@@ -350,7 +351,8 @@ tw/
   record.py            rebuilds the recorded runs the app opens
   evals/run.py         evaluation runner
   evals/attacks.py     injection suite
-  evals/judgement.py   fit and claim checks against expected answers
+  evals/claims.py      claims check against planted false statements
+  evals/judgement.py   fit check against expected answers
   evals/real.py        bid or no bid on 40 real tenders
   evals/quality.py     scoring grid and blind comparison of drafts, with controls on the judge
   evals/rescore.py     re-score saved runs from their drafts with the current checker
