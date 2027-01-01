@@ -7,8 +7,10 @@
 A LangGraph workflow that reads a public tender, decides whether an IT consulting firm should bid, and drafts the response
 from the firm's own records. A person reviews each answer beside its proof and approves before anything leaves.
 
-**[Try the live review app](https://tenders-demo.ashyisland-fb3eded8.italynorth.azurecontainerapps.io)**: recorded drafts,
-no sign-up. Live agent runs are switched off there.
+**[See the saved examples](https://deimos2002.github.io/eu-tenders-response-agents/)**: the review app with 24 tenders. It opens at once, no sign-up.
+
+To edit and approve a draft, [open the live app](https://tenders-demo.ashyisland-fb3eded8.italynorth.azurecontainerapps.io). It sleeps when nobody uses it, so the
+first page can take up to a minute. Live agent runs are switched off there.
 
 ![The tender list: what the firm can bid on, and a folder for each thing that stops the others](docs/img/tenders.png)
 

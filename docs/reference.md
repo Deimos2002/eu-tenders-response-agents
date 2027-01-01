@@ -216,8 +216,8 @@ the official MCP client; third-party clients can use the same transport ([`docs/
 
 ## Deployment
 
-[`infra/main.bicep`](../infra/main.bicep) runs the review app in an existing Container Apps environment, with one small
-replica always on. The database is external: any PostgreSQL 13 or later, such as Neon's free plan. CI publishes
+[`infra/main.bicep`](../infra/main.bicep) runs the review app in an existing Container Apps environment, with at most
+one small replica. It sleeps when nobody uses it and wakes on the next visit. The database is external: any PostgreSQL 13 or later, such as Neon's free plan. CI publishes
 the tested image to GHCR from `main`. The command asks for `databaseUrl`, so it stays out of the shell history.
 
 ```bash

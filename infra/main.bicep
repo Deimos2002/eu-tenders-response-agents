@@ -58,7 +58,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
           probes: [ { type: 'Readiness', httpGet: { path: '/', port: 8000 }, periodSeconds: 30 } ]
         }
       ]
-      scale: { minReplicas: 1, maxReplicas: 1 } // live runs belong to one process (tw/web.py)
+      scale: { minReplicas: 0, maxReplicas: 1 } // sleeps when unused; live runs belong to one process (tw/web.py)
     }
   }
 }

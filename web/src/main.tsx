@@ -50,7 +50,7 @@ const router = createBrowserRouter([{
     { path: "/bids/:id", element: <BidPage /> },
     { path: "*", element: <Navigate to="/" replace /> },
   ],
-}]);
+}], { basename: import.meta.env.BASE_URL });
 
 document.title = t("Bid review");
 createRoot(document.getElementById("root")!).render(
