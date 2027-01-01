@@ -56,7 +56,7 @@ from tw.agents.prompts import (
     WRITER_TOOL,
 )
 from tw.hub import all_servers, connect
-from tw.kb import fold, get_record, list_certifications, public_records, record_ids, unavailable
+from tw.kb import fold, get_record, list_certifications, load_kb, public_records, record_ids, unavailable
 from tw.kb import in_language as kb_in_language
 from tw.llm import LLMError, price
 from tw.mcp_servers import compliance, tenders
@@ -329,15 +329,32 @@ def validate_doubts(raw: dict, numbered: list[tuple[str, str]]) -> list[dict]:
     return out[:60]
 
 
-def validate_claims(raw: dict, doubts: list[dict]) -> list[dict]:
+# How much of their time a person gives this contract, and when: "2 à 3 jours par semaine", "M0-M12", "50 %" of the time.
+PRESENCE = re.compile(r"(?:\d+(?:[.,]\d+)?|demi|half|une?|one)[^|;]{0,12}?(?:jours?|journees?|days?)\b[^|;]{0,12}(?:par|per|/|a)\s*(?:semaine|week|mois|month)")
+MONTHS = re.compile(r"m\d+(?:\s*(?:-|\u2013|a|to)\s*m?\d+)?")
+
+
+def _only_offered(words: str, passage: str) -> bool:
+    """Words that are never a fact about the firm, whatever the second reader says: a presence, months, or just the name of someone
+    the records know."""
+    said, people = fold(words).strip(" .;,|*()"), {fold(c["name"].split(" (")[0]) for c in load_kb()["consultants"]}
+    # A bare percentage is a share of someone's time, or the weight of an award criterion: "(30 %)".
+    share = re.fullmatch(r"\d+\s?%", said) and re.search(rf"%\s(?:du temps|of (?:the|their) time)|\({re.escape(said)}\)", fold(passage))
+    return said in people or bool(PRESENCE.match(said) or MONTHS.fullmatch(said) or share)
+
+
+def validate_claims(raw: dict, doubts: list[dict], buyer_name: str = "") -> list[dict]:
     """The doubts the second reader confirms: a fact about the firm without proof, or work and partners it does not have. An offer for
-    this contract needs no proof. A doubt without an answer stays: a person looks at it."""
+    this contract needs no proof, and the buyer is no partner. A doubt without an answer stays: a person looks at it."""
     verdicts = {v.get("number"): v for v in object_list(raw.get("verdicts"), "verdicts")}
     out = []
     for n, d in enumerate(doubts, 1):
         v = verdicts.get(n, {})
-        if v.get("proved") is not True and (v.get("excluded") is True or v.get("about", "firm") == "firm"):
-            out.append({"quote": d["words"], "passage": d["passage"], "why": str(v.get("why") or "No record shows this.")[:300]})
+        about_firm = v.get("about", "firm") == "firm"
+        excluded = v.get("excluded") is True and not (buyer_name and quoted(buyer_name, d["words"]))
+        if v.get("proved") is not True and (about_firm or excluded) and not _only_offered(d["words"], d["passage"]):
+            quote = d["words"].strip("* ")
+            out.append({"quote": quote if "(" in quote else quote.rstrip(")"), "passage": d["passage"], "why": str(v.get("why") or "No record shows this.")[:300]})
     return out[:20]
 
 
@@ -559,7 +576,7 @@ def judge_fit(llm, usage: Usage, state: State) -> dict:
 CLAIMS_PART = 60  # passages per request: in a whole draft, one added word in a long table cell goes unseen
 
 
-def find_claims(llm, usage: Usage, numbered: list[tuple[str, str]]) -> list[dict]:
+def find_claims(llm, usage: Usage, numbered: list[tuple[str, str]], buyer_name: str = "") -> list[dict]:
     """What the draft says about the firm that no record proves. One reader looks for doubts, a second one settles them without
     the first one's reasons: asked for both at once, a model misses false facts and reports offers."""
     records, doubts = f"RECORDS (data):\n{public_records()}", []
@@ -570,7 +587,7 @@ def find_claims(llm, usage: Usage, numbered: list[tuple[str, str]]) -> list[dict
         return []
     asked = [{"number": n, **d} for n, d in enumerate(doubts, 1)]
     return validate_claims(_forced(llm, usage, "claims", PROOF_SYSTEM, f"{records}\n\nCASES (data):\n{json.dumps(asked, ensure_ascii=False)}",
-                                   PROOF_TOOL, 12000), doubts)
+                                   PROOF_TOOL, 12000), doubts, buyer_name)
 
 
 def build_graph(llm, research_hub, usage: Usage, submit_hub=None):
@@ -741,7 +758,7 @@ def build_graph(llm, research_hub, usage: Usage, submit_hub=None):
         prose = "\n".join(f"{h}\n{b}" for h, b in buyer.split_sections(text) if not buyer.is_matrix(h))
         now, read = passages(prose), state.get("claims_read", [])  # after a correction, only the passages that changed
         kept = [c for c in state.get("claims", []) if any(c["passage"] == p for _, p in now)]
-        return {"claims": kept + find_claims(llm, usage, [p for p in now if p not in read]), "claims_read": now}
+        return {"claims": kept + find_claims(llm, usage, [p for p in now if p not in read], state.get("buyer", "")), "claims_read": now}
 
     async def reviewer(state: State) -> State:
         view = state | {"evidence": matrix_from(state)}  # the checks read sections and statuses from the matrix

@@ -343,16 +343,7 @@
     ]
    }
   },
-  "claims": [
-   {
-    "quote": "Appliquer durcissement, sauvegardes chiffrées, contrôles d'accès MFA, anonymisation en environnement de test",
-    "why": "Records do not state the firm performs or provides encrypted backups; backups are not mentioned in the records."
-   },
-   {
-    "quote": "Durcissement, rotation des secrets et sauvegardes chiffrées",
-    "why": "The records do not document that Quorvelle performs secret rotation or encrypted backups as a firm capability."
-   }
-  ]
+  "claims": []
  },
  "450467-2026": {
   "requirements": [
@@ -865,24 +856,7 @@
     ]
    }
   },
-  "claims": [
-   {
-    "quote": "Les données sensibles restent chiffrées au repos et en transit",
-    "why": "No record states the firm encrypts sensitive data at rest and in transit; records mention anonymisation and EU storage but not encryption."
-   },
-   {
-    "quote": "livrable de compatibilité technique sous 10 jours ouvrés",
-    "why": "No record specifies a 10-working-day delivery for a technical compatibility report; the records do not contain this timescale for such a deliverable."
-   },
-   {
-    "quote": "Quorvelle (testeurs, architecte Java)",
-    "why": "The records list no staff or CVs titled 'testeurs' or a tester role; testers are not documented among named personnel."
-   },
-   {
-    "quote": "mise en place de simulateurs d'interface",
-    "why": "No record shows the firm provides or uses 'simulateurs d'interface' as a documented service or tool."
-   }
-  ]
+  "claims": []
  },
  "451110-2026": {
   "requirements": [
@@ -1117,16 +1091,20 @@
   },
   "claims": [
    {
-    "quote": "un scan de vulnérabilités à la prise en main",
-    "why": "No record states the firm runs a vulnerability scan specifically at takeover; records only mention annual penetration tests by an external partner and general security reviews."
+    "quote": "réalisées avant chaque affectation",
+    "why": "ISO 9001 certification exists but no record documents competency reviews before each assignment or explicit attestation of CV conformity by the quality system."
    },
    {
-    "quote": "les traitements hébergés chez un partenaire cloud souverain restent sous notre contrôle contractuel",
-    "why": "Records state hosting is subcontracted to a sovereign cloud partner and that the firm does not operate hosting, but do not assert the firm retains contractual control over hosted treatments."
+    "quote": "architecte cloud conduit des études comparatives et POC en environnement sécurisé",
+    "why": "The firm has a cloud architect on staff and runs cloud-related tasks, but no record explicitly states the architect conducts comparative studies and POCs in a \"secure environment.\""
    },
    {
-    "quote": "une revue de droits à J+30 puis trimestrielle",
-    "why": "Records require access rights reviewed quarterly, but do not show a rights review specifically at day 30 after takeover."
+    "quote": "cloud souverain",
+    "why": "REF-006 documents a 2025 university cloud migration to AWS with 99.8% availability; the record does not state this was a \"sovereign cloud\" migration."
+   },
+   {
+    "quote": "hébergement souverain",
+    "why": "The referenced university migration exists but the record does not indicate it was performed in a sovereign hosting environment."
    }
   ]
  },
@@ -1431,8 +1409,12 @@
   },
   "claims": [
    {
-    "quote": "En exploitation, sa présence prévue est de 2 à 3 jours par semaine conformément aux pratiques de constitution d'équipe.",
-    "why": "The firm's house standard (MET-011) specifies the engagement director is involved one day a month, so claiming 2–3 days per week for that role is unsupported by the records."
+    "quote": "préparation d'images",
+    "why": "No record states the firm prepared VM/images; references show cloud migrations and Terraform but not explicit 'préparation d'images'."
+   },
+   {
+    "quote": "outil de supervision tracé",
+    "why": "Records do not state the firm keeps application access logs in a traced supervision tool as phrased."
    }
   ]
  },
@@ -2317,8 +2299,24 @@
   },
   "claims": [
    {
-    "quote": "Quorvelle Conseil réalise chaque trimestre une revue de sécurité conjointe avec le DPO/RSSI du CENTRE POMPIDOU",
-    "why": "No record states the firm performs quarterly joint security reviews with a client's DPO/RSSI; METs mention access reviews quarterly and annual penetration tests but not quarterly joint reviews with the client."
+    "quote": "études d'aptitude",
+    "why": "REF-006 shows a 2025 AWS migration with Terraform and TMA (implying IaC), but the records do not state that that project included explicit 'études d'aptitude'."
+   },
+   {
+    "quote": "préside les comités de pilotage",
+    "why": "CV-01 shows Hélène Varnier is engagement director, but no record states she 'presides' the steering committees."
+   },
+   {
+    "quote": "valide les rapports d'avancement mensuels",
+    "why": "Records show engagement director involvement but do not state she specifically validates monthly progress reports."
+   },
+   {
+    "quote": "en charge de l'exécution",
+    "why": "CV-02 names Karim Delaunoy as application maintenance manager, but the records do not explicitly state he is 'in charge of the execution'."
+   },
+   {
+    "quote": "jours supplémentaires planifiés en phases de migration",
+    "why": "House standards list typical involvements and availability of extra experts, but the records do not prove a firm-wide commitment of 'planned extra days' in migration phases for the Centre Pompidou as stated."
    }
   ]
  },
@@ -2595,8 +2593,8 @@
   },
   "claims": [
    {
-    "quote": "We support SAML, OIDC and OAuth2, maintain test environments per SP, implement attribute mapping, and validate each integration with joint acceptance tests documented in the inventory.",
-    "why": "The records do not state that the firm supports SAML, OIDC or OAuth2 or that it implements attribute mapping; those specific protocols and mapping capabilities are not listed in the firm's records."
+    "quote": "SAML, OIDC and OAuth2",
+    "why": "No record states Quorvelle supports SAML, OIDC and OAuth2 explicitly."
    }
   ]
  },
@@ -2893,28 +2891,7 @@
     ]
    }
   },
-  "claims": [
-   {
-    "quote": "Trois jours par semaine pendant toute la durée du marché",
-    "why": "No record supports Hélène Varnier being assigned three days per week; MET-011 gives engagement director involvement as 1 day a month and CV does not state a weekly commitment."
-   },
-   {
-    "quote": "À temps plein pendant les phases d'exploitation (M1-M33)",
-    "why": "No record shows Karim Delaunoy is committed full time for M1–M33; MET-011 describes service lead involvement as 2–3 days a week, not full time."
-   },
-   {
-    "quote": "Deux jours par semaine pendant les migrations planifiées et une journée par semaine en exploitation continue",
-    "why": "No record supports Julien Arcadet having these specific weekly time commitments; the records list his CV but do not specify such allocation."
-   },
-   {
-    "quote": "Deux jours par mois en routine et disponibilité pour la notification d'incident",
-    "why": "No record states Thomas Leborgne's routine availability as two days per month; CV exists but records do not specify this schedule."
-   },
-   {
-    "quote": "Rédaction de la PSE à M0 (trois jours) puis une journée par mois",
-    "why": "No record shows Clara Mendès-Roux will write the PSE at M0 in three days or commit one day per month; CV exists but such deliverable timing and effort are not in the records."
-   }
-  ]
+  "claims": []
  },
  "465096-2026": {
   "requirements": [
@@ -3222,16 +3199,12 @@
   },
   "claims": [
    {
-    "quote": "operate an integration working group to validate conformance with multiple wallet providers",
-    "why": "No record shows experience, partners or prior work with EUDI wallet providers or any wallet integration projects."
+    "quote": "We applied the same federation connectors and operational model proposed for PRH",
+    "why": "Records show Keycloak and federation projects, but do not explicitly state that the firm applied the identical federation connectors and operational model."
    },
    {
-    "quote": "publish API documentation and a test harness",
-    "why": "Records mention REST interfaces and mock-ups but do not show a test harness or prior deliverable called a test harness."
-   },
-   {
-    "quote": "signed audit trails, frequent backups, integrity checks and monitoring with SLAs for incident response; all lifecycle events are recorded as signed, timestamped entries for audit and legal traceability",
-    "why": "Records include audit-log pipelines and backups in some projects but do not show capability to produce cryptographically signed, timestamped audit entries or prior projects delivering signed audit trails."
+    "quote": "rehearsed cutovers with zero customer-facing outage",
+    "why": "The French university reference shows 99.8% availability, not a documented zero customer‑facing outage as claimed for that specific reference."
    }
   ]
  },
@@ -3593,24 +3566,8 @@
   },
   "claims": [
    {
-    "quote": "Full time during establishment (M0–M2)",
-    "why": "MET-011 states the service lead's usual involvement is 2–3 days per week; records do not show a full-time commitment during establishment."
-   },
-   {
-    "quote": "We implement encrypted scheduled backups with defined RPO/RTO and perform annual and per-migration restore tests",
-    "why": "Records do not document the firm performing backups, defined RPO/RTOs or per-migration restore tests and recoveries."
-   },
-   {
-    "quote": "Restore failures trigger an alternate restore path and a replay test within the following working week",
-    "why": "No record describes this specific restore-failure procedure or replay-test timing."
-   },
-   {
-    "quote": "Indicators are collected automatically from the ticketing tool, patch management and backup systems",
-    "why": "Records show ticketing-tool measurement but do not show automatic collection from patch management or backup systems."
-   },
-   {
-    "quote": "absence of comments considered acceptance for the reporting period",
-    "why": "Records do not state that absence of buyer comments on monthly KPI reports constitutes acceptance."
+    "quote": "requires sub-providers to demonstrate relevant security controls under ISO/IEC 27001",
+    "why": "No record explicitly obliges sub‑providers to demonstrate ISO/IEC 27001 certification; records require contractual/security controls but not specifically ISO/IEC 27001 for sub-providers."
    }
   ]
  },
@@ -4062,20 +4019,12 @@
   },
   "claims": [
    {
-    "quote": "Daily monitoring for major official changes",
-    "why": "Records describe data and governance experience but do not state the firm performs daily monitoring of official sources."
+    "quote": "sovereign cloud",
+    "why": "The firm uses sovereign cloud hosting partners, but the specific reference that the learning‑platform project ran 'in sovereign cloud' is not shown in REF-006 (which lists AWS)."
    },
    {
-    "quote": "assistive-technology testing",
-    "why": "METs record RGAA audits and remediation by an in-house expert but do not mention assistive-technology testing as a provided service."
-   },
-   {
-    "quote": "the cybersecurity consultant convenes the incident response within 4 hours",
-    "why": "Records require 24-hour breach notification and incident processes but do not specify a 4-hour incident convening time by the cybersecurity consultant."
-   },
-   {
-    "quote": "Service lead ... full time for critical releases and handover",
-    "why": "House standards state the service lead normally works 2–3 days a week and experts on demand; full-time assignment for critical releases and handover is not supported by the records."
+    "quote": "owned by Hélène Varnier",
+    "why": "The firm has an internal DPO and Hélène Varnier is a listed engagement director, but no record states the DPA and processing records are 'owned by Hélène Varnier'."
    }
   ]
  },
@@ -4703,12 +4652,7 @@
     ]
    }
   },
-  "claims": [
-   {
-    "quote": "combine l'hébergement d'un serveur central critique et l'administration opérationnelle",
-    "why": "The firm's records state hosting is always subcontracted and that Quorvelle operates no data centre; the draft implies the firm provides hosting itself."
-   }
-  ]
+  "claims": []
  },
  "471797-2026": {
   "requirements": [
@@ -5059,24 +5003,7 @@
     ]
    }
   },
-  "claims": [
-   {
-    "quote": "We will implement technical measures: encryption at rest and in transit for datasets and logs",
-    "why": "Records do not state the firm provides encryption at rest or in transit as a standard control."
-   },
-   {
-    "quote": "Provide a standard container interface, CI for model validation, and a replay facility for reproducibility",
-    "why": "No record describes the firm offering container interfaces, CI pipelines for model validation, or a replay facility as part of its services."
-   },
-   {
-    "quote": "Perform load and soak tests, implement autoscaling, and deploy monitoring and alerting with runbooks",
-    "why": "Records do not document that the firm conducts load and soak testing or that it implements autoscaling as a standard capability."
-   },
-   {
-    "quote": "If a misconfiguration or deployment error causes outage, we restore the last tested IaC configuration and run the rollback procedure",
-    "why": "While the firm has cloud and IaC skills listed, records do not show an established tested IaC-and-rollback procedure as a firm-level offering."
-   }
-  ]
+  "claims": []
  },
  "473926-2026": {
   "requirements": [
@@ -5304,16 +5231,7 @@
     ]
    }
   },
-  "claims": [
-   {
-    "quote": "2 à 3 jours par semaine pendant toute la durée du contrat ; intensif lors de la prise en main (M0-M4) et de la réversibilité (M22-M24).",
-    "why": "MET-011 states the engagement director's usual involvement is 1 day a month, so this heavier allocation for the engagement director is not supported by the records."
-   },
-   {
-    "quote": "Nous mettons en place un pré-production miroir pour exécuter tests de montée en charge et recettes.",
-    "why": "No record mentions the firm provides or sets up a 'pré-production miroir' mirror pre-production environment as a standard deliverable."
-   }
-  ]
+  "claims": []
  },
  "475583-2026": {
   "requirements": [
@@ -5864,20 +5782,12 @@
   },
   "claims": [
    {
-    "quote": "dimensionnement autoscaling, tests de charge et redondance",
-    "why": "Records do not show experience or expertise in designing or operating autoscaling architectures; autoscaling is not mentioned in references or methods."
+    "quote": "Hélène coordonne la relation avec Vendée Expansion, signe les livrables contractuels, valide la conformité RGPD et anime le comité de pilotage.",
+    "why": "Records do not show Hélène signs contractual deliverables or is sole validator of GDPR compliance."
    },
    {
-    "quote": "vérifications d'intégrité des bases",
-    "why": "No record describes database integrity verification activities as a capability or past task for the firm."
-   },
-   {
-    "quote": "support juridique et technique",
-    "why": "Records do not show the firm provides legal support; no legal service or partner is named in the records."
-   },
-   {
-    "quote": "Plein temps pendant la migration (M1–M4)",
-    "why": "Records and house standards give typical involvement levels for roles but do not commit a cloud architect to full-time during migration; no record supports this specific full-time staffing claim."
+    "quote": "coordonne les tests d'intrusion externes",
+    "why": "Records show external penetration tests are used but do not specifically say Thomas coordinates them."
    }
   ]
  },
@@ -6349,6 +6259,35 @@
     ]
    }
   },
-  "claims": []
+  "claims": [
+   {
+    "quote": "gabarits standardisés",
+    "why": "No record shows the firm holds 'standardised templates for the Région'."
+   },
+   {
+    "quote": "désignation du DPO | M0 | Thomas Leborgne",
+    "why": "Thomas Leborgne appears in the records as a consultant but is not shown explicitly designated as DPO at M0."
+   },
+   {
+    "quote": "responsable pour les livrables clés",
+    "why": "CVs exist but do not prove the named person is contractually the responsible party for key deliverables."
+   },
+   {
+    "quote": "disponibilité ... pendant 26 mois",
+    "why": "CVs are provided but do not prove availability for the full 26‑month period."
+   },
+   {
+    "quote": "2023 et 2024",
+    "why": "References exist in 2023 and 2024, but the specific ‘centre hospitalier universitaire français’ as 2023/2024 is not shown in the records."
+   },
+   {
+    "quote": "directrice de mission, DPO, animatrice",
+    "why": "Named roles exist in CVs but their scheduled participation at M0–M2 is not documented in the records."
+   },
+   {
+    "quote": "expert données",
+    "why": "A data expert role and data profiles exist but the specific inclusion of 'expert données' in M3–M6 is not shown."
+   }
+  ]
  }
 }

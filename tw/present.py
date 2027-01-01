@@ -156,6 +156,7 @@ def plain(text: str) -> str:
     text = re.sub(rf"\(({CODES})(?:\s*,\s*{CODES})*[,;:]?\s+", "(", text)
     names = {"MET": "the firm's house standard", "PART": "its cloud hosting partner"}
     text = re.sub(rf"(?i)\b(?:the firm's )?house (?:standard|rule)s? ({CODES})", r"\1", text)
+    text = re.sub(r"CV-\d{2}(?= (?:shows?|lists?|names?|records?|says?|states?|exists?|does|holds?)\b)", lambda m: f"{(record_line(m[0]) or {'name': 'This person'})['name']}'s CV", text)
     text = re.sub(CODES, lambda m: names.get(m[0].split("-")[0]) or (record_line(m[0]) or {"name": "a requirement"})["name"], text)
     return text[:1].upper() + text[1:]
 

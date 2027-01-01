@@ -8,8 +8,8 @@ and shows what is left to the person who approves. A missed one is a false state
 of reading, and after enough of them nobody reads the flags.
 
 **Short answer.** On 12 drafts neither version had been tested on, the new check caught 45 of 60 planted false statements. The old one
-caught 30. It flagged 1 of 36 true statements or offers, against 10. It also raised more false alarms on the rest of the text. A
-fix made after the test brings them back to about the old level. One false statement in four still gets through.
+caught 30. It flagged 1 of 36 true statements or offers, against 10. It also raised more false alarms on the rest of the text. Fixes
+made after the test bring them back to about the old level. One false statement in four still gets through.
 
 ## What was wrong
 
@@ -25,7 +25,8 @@ too few to show two things:
 2. **Code** compares the figures, technologies and certificates of each fact with those records, and adds what they do not hold.
 3. **A second reader** sees only the doubts, without the first one's reasons. For each, it says whether the words are about the firm or
    only offered for this contract, and whether a record proves them.
-4. **Code** keeps the facts about the firm without proof, and any work or partner its profile excludes.
+4. **Code** keeps the facts about the firm without proof, and any work or partner its profile excludes. It drops what is never such a fact:
+   the time someone gives the contract, the bare name of a person on record, and the buyer.
 
 After a correction, only the passages that changed are read again.
 
@@ -42,12 +43,12 @@ After a correction, only the passages that changed are read again.
 
 ## Results on the unseen drafts
 
-| | One reader (before) | Two readers, as frozen | With the figure fix, after the test |
+| | One reader (before) | Two readers, as frozen | With the fixes made after the test |
 |---|---:|---:|---:|
 | False statements caught | 30 of 60 | **45 of 60** | 45 of 60 |
 | Traps flagged | 10 of 36 | **1 of 36** | 1 of 36 |
-| Other flags: right, debatable, wrong | 1, 0, 9 | 4, 4, 46 | 4, 4, 20 |
-| False alarms per draft | 1.6 | 3.9 | 1.75 |
+| Other flags: right, debatable, wrong | 1, 0, 9 | 4, 4, 46 | 4, 4, 15 |
+| False alarms per draft | 1.6 | 3.9 | 1.3 |
 | Cost per draft, list prices | $0.005 | $0.037 | $0.037 |
 
 The new check caught 21 statements the old one missed, and missed 6 the old one caught.
@@ -63,9 +64,10 @@ The new check caught 21 statements the old one missed, and missed 6 the old one 
 | Task or result added to a project | 3 of 8 | 3 of 8 |
 | Tool, laboratory or site the firm does not have | 3 of 7 | 3 of 7 |
 
-**The figure fix.** Step 2 took "M21" and "2 days a week" for facts about a person. No record counts days or month labels, so code now skips
-them. The test had shown the fault, so the last column is not an unseen result. It was worked out from the saved
-replies by removing those flags, not by a new run.
+**The fixes.** Step 2 took "M21" and "2 days a week" for facts about a person, so code now skips them. Reading the 18 drafts of the app
+again then showed two more faults: the buyer's name taken for an unknown partner, and team members flagged for being named. Code drops
+those in step 4. The last column is therefore not an unseen result. It was worked out from the saved replies by
+removing those flags, not by a new run.
 
 ## What still fails
 
@@ -74,7 +76,8 @@ replies by removing those flags, not by a new run.
 - **Things the firm does not own** (3 of 7). "Our accessibility laboratory" reads like something offered for the contract, and the
   second reader lets it go.
 - **Planted errors are not natural ones.** They are short, one at a time, and written by a model.
-- **The drafts in the app** still show the flags of the first check. Reading them again would cost about $0.70.
+- **The drafts in the app** were read again with this check: 26 flags in 18 drafts. They include real mistakes, such as a university
+  platform said to run in a "sovereign cloud" when its record says AWS. Some are still about a role in the contract, which needs no proof.
 
 ## Run it
 
